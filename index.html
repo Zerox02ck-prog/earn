@@ -240,10 +240,11 @@
         <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
             <h3 class="font-bold text-base">Request a withdrawal</h3>
             <div class="grid grid-cols-3 gap-2">
-                <button onclick="selectMethod('USDT TRC20', this)" class="method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold">Crypto USDT</button>
+                <button type="button" onclick="selectMethod('USDT TRC20', this)" class="method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold">💵 USDT (TRC20)</button>
+                <button type="button" onclick="selectMethod('Litecoin (LTC)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">🪙 Litecoin (LTC)</button>
+                <button type="button" onclick="selectMethod('Bitcoin (BTC)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">₿ Bitcoin (BTC)</button>
+                <button type="button" onclick="selectMethod('TRON (TRX)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">⚡ TRON (TRX)</button>
                 <button onclick="selectMethod('PayPal', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">PayPal</button>
-                <button onclick="selectMethod('Mobile Top-up', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">Mobile Top-up</button>
-            </div>
             <div>
                 <label class="text-xs font-bold text-gray-500">AMOUNT (Min $10.00)</label>
                 <input id="withdraw-amount" type="number" placeholder="10.00" class="w-full border p-3 rounded-xl mt-1 text-sm">
@@ -388,6 +389,7 @@
             tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join and earn daily rewards!")}`);
         }
 
+        let selectedMethod = "USDT TRC20";
         function selectMethod(method, btn) {
             selectedMethod = method;
             document.querySelectorAll(".method-btn").forEach(b => b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold");
@@ -395,16 +397,24 @@
             
             const addrInput = document.getElementById("withdraw-address");
             const addrLabel = document.getElementById("address-label");
+            
             if (method === "USDT TRC20") {
-                addrLabel.innerText = "USDT TRC20 WALLET ADDRESS";
-                addrInput.placeholder = "Enter your TRC20 address (starts with T...)";
-            } else if (method === "PayPal") {
+                addrLabel.innerText = "USDT (TRC20) WALLET ADDRESS";
+                addrInput.placeholder = "Enter TRC20 wallet address (starts with T...)";
+            } else if (method === "Litecoin (LTC)") {
+                addrLabel.innerText = "LITECOIN (LTC) WALLET ADDRESS";
+                addrInput.placeholder = "Enter LTC wallet address (L..., M..., or ltc1...)";
+            } else if (method === "Bitcoin (BTC)") {
+                addrLabel.innerText = "BITCOIN (BTC) WALLET ADDRESS";
+                addrInput.placeholder = "Enter BTC wallet address (1..., 3..., or bc1...)";
+            } else if (method === "TRON (TRX)") {
+                addrLabel.innerText = "TRON (TRX) WALLET ADDRESS";
+                addrInput.placeholder = "Enter TRX wallet address (starts with T...)";
+        
+           } else if (method === "PayPal") {
                 addrLabel.innerText = "PAYPAL EMAIL ADDRESS";
                 addrInput.placeholder = "Enter your PayPal email (e.g. user@gmail.com)";
-            } else {
-                addrLabel.innerText = "MOBILE NUMBER & NETWORK";
-                addrInput.placeholder = "e.g. +94 77 123 4567 (Dialog / Mobitel)";
-            }
+           } 
         }
 
         async function submitWithdraw() {
@@ -414,8 +424,12 @@
             try {
                 await apiCall("/api/withdraw", { method: selectedMethod, amount, address });
                 tg.showAlert("Withdrawal request submitted!");
+                document.getElementById("withdraw-amount").value = "";
+                document.getElementById("withdraw-address").value = "";
                 loadUser();
-            } catch (e) { tg.showAlert(e.message); }
+            } catch (e) {
+                tg.showAlert(e.message);
+            }
         }
 
         function switchTab(tab) {
