@@ -10,8 +10,8 @@ from pydantic import BaseModel
 from telegram import Bot
 from database import users_col, withdrawals_col
 
-BOT_TOKEN = "YOUR_BOT_TOKEN_HERE"
-ADMIN_ID = 123456789  # ඔයාගේ Telegram User ID එක දාන්න
+BOT_TOKEN = "8871131592:AAH3PZ8o35IuKizw68opowtsZ_KmLjkJ5sQ"
+ADMIN_ID = 6257497317  # ඔයාගේ Telegram User ID එක දාන්න
 bot = Bot(token=BOT_TOKEN)
 
 app = FastAPI()
