@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+motor
+pymongo
+python-telegram-bot
+pydantic
