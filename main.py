@@ -152,7 +152,8 @@ async def start_bot_polling():
     tg_app.add_handler(CommandHandler("start", start_cmd))
     tg_app.add_handler(CommandHandler("withdrawals", withdrawals_cmd))
     tg_app.add_handler(CommandHandler("approve", approve_cmd))
-    tg_app.add_handler(CommandHandler("reject", reject_cmd))tg_app.add_handler(CallbackQueryHandler(handle_withdrawal_buttons, pattern="^wd_(approve|reject)_"))
+    tg_app.add_handler(CommandHandler("reject", reject_cmd))
+    tg_app.add_handler(CallbackQueryHandler(handle_withdrawal_buttons, pattern="^wd_(approve|reject)_"))
     
     await tg_app.initialize()
     await tg_app.start()
