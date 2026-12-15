@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Earnify Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- AdsGram SDK (ඔයාගේ Block ID එක ලැබුණම uncomment කරන්න) -->
+    <!-- <script src="https://sad.adsgram.ai/js/sad.min.js"></script> -->
+    <style>
+        body {
+            background-color: #f4f5f7;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding-bottom: 90px;
+            user-select: none;
+        }
+        .dark-card {
+            background: linear-gradient(145deg, #262626 0%, #141414 100%);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* Lucky Spin Wheel */
+        .wheel-container {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin: 0 auto;
+        }
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 6px solid #e5e7eb;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: conic-gradient(
+                #1f2937 0deg 45deg,
+                #ffffff 45deg 90deg,
+                #f3f4f6 90deg 135deg,
+                #ffffff 135deg 180deg,
+                #f3f4f6 180deg 225deg,
+                #ffffff 225deg 270deg,
+                #f3f4f6 270deg 315deg,
+                #ffffff 315deg 360deg
+            );
+        }
+        .spin-btn {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: #18181b;
+            color: white;
+            font-weight: bold;
+            font-size: 13px;
+            border: 4px solid white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        .pointer {
+            position: absolute;
+            top: -10px; left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 20px solid #22c55e;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-4 pt-4 pb-2">
+        <div class="flex items-center gap-3">
+            <div id="user-avatar" class="w-10 h-10 rounded-full bg-orange-400 text-white font-bold flex items-center justify-center text-sm">U</div>
+            <div>
+                <p class="text-xs text-gray-500">Welcome back</p>
+                <p id="user-name" class="font-bold text-sm">Loading...</p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
+        </div>
+    </div>
+
+    <!-- HOME TAB -->
+    <div id="tab-home" class="tab-content active px-4 space-y-4">
+        <!-- Balance Card -->
+        <div class="dark-card text-white rounded-2xl p-5 shadow-lg">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-xs text-gray-400 tracking-wider uppercase">Total Balance</span>
+                <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">Active</span>
+            </div>
+            <div class="flex items-baseline gap-1 mb-5">
+                <span id="balance-display" class="text-4xl font-extrabold">$0.00</span>
+                <span class="text-xs text-gray-400">USD</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="switchTab('tasks')" class="bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-sm font-semibold">Earn More</button>
+                <button onclick="switchTab('wallet')" class="bg-white text-black py-2.5 rounded-xl text-sm font-semibold">↓ Withdraw</button>
+            </div>
+        </div>
+
+        <!-- Daily Check-in -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+            <div class="flex justify-between items-center mb-3">
+                <div>
+                    <h3 class="font-bold text-base">Daily check-in</h3>
+                    <p class="text-xs text-gray-500">🔥 <span id="streak-count">0</span>-day streak</p>
+                </div>
+                <button id="claim-btn" onclick="claimDaily()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
+                    🎁 Claim
+                </button>
+            </div>
+            <div id="streak-days" class="grid grid-cols-7 gap-1.5 text-center">
+                <!-- JS මගින් render වේ -->
+            </div>
+        </div>
+
+        <!-- Quick Tasks Preview -->
+        <div>
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="font-bold text-sm">Open tasks</h3>
+                <button onclick="switchTab('tasks')" class="text-xs text-gray-500">All tasks ›</button>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold text-sm">Watch Ads (AdsGram)</h4>
+                        <p class="text-xs text-gray-500">Earn $0.20 per ad (<span id="ads-count">0</span>/10)</p>
+                    </div>
+                    <button onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">📺 Watch</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TASKS TAB -->
+    <div id="tab-tasks" class="tab-content px-4 space-y-4">
+        <div class="dark-card text-white rounded-2xl p-5">
+            <h2 class="text-xl font-bold">Tasks</h2>
+            <p class="text-xs text-gray-400 mt-1">Complete simple tasks, then claim your rewards.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <div>
+                    <span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">+$2.00 daily</span>
+                    <h4 class="font-bold text-sm mt-1">Watch Short Video Ads</h4>
+                    <p class="text-xs text-gray-500">Watched: <span id="ads-count-2">0</span>/10 ads</p>
+                </div>
+                <button onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Watch</button>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <div>
+                    <span class="text-xs bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$0.10</span>
+                    <h4 class="font-bold text-sm mt-1">Join Official Channel</h4>
+                    <p class="text-xs text-gray-500">@YourChannelUsername</p>
+                </div>
+                <button onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Join & Verify</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPIN TAB -->
+    <div id="tab-spin" class="tab-content px-4 space-y-4">
+        <div class="dark-card text-white rounded-2xl p-5 flex justify-between items-center">
+            <div>
+                <span class="text-xs bg-white/10 px-2 py-0.5 rounded">Daily Bonus</span>
+                <h2 class="text-xl font-bold mt-1">Lucky Spin</h2>
+                <p class="text-xs text-gray-400">Spin the wheel daily and win up to $5!</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-400">Spins Left</p>
+                <p id="spins-left" class="text-lg font-bold text-emerald-400">5/5</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
+            <div class="wheel-container my-4">
+                <div class="pointer"></div>
+                <div id="wheel"></div>
+                <button id="spin-btn" onclick="spinWheel()" class="spin-btn">SPIN</button>
+            </div>
+            <p class="text-xs text-gray-500 mt-4">Prizes: $0.10, $0.20, $0.50, $1, $2, $3, $4, $5</p>
+        </div>
+    </div>
+
+    <!-- FRIENDS TAB -->
+    <div id="tab-friends" class="tab-content px-4 space-y-4">
+        <h2 class="text-xl font-bold">Referral</h2>
+        <div class="bg-white rounded-2xl p-5 shadow-sm space-y-4">
+            <div>
+                <h3 class="font-bold text-lg">Invite friends, earn together</h3>
+                <p class="text-xs text-gray-600 mt-1">Earn <b>$0.50</b> for every friend who joins with your invite link.</p>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-gray-400 uppercase">Your Invite Link</label>
+                <div class="flex gap-2 mt-1">
+                    <input id="ref-link" type="text" readonly class="w-full bg-gray-100 text-xs p-3 rounded-xl text-gray-700 outline-none">
+                    <button onclick="copyRefLink()" class="bg-gray-200 px-4 rounded-xl text-xs font-bold">Copy</button>
+                </div>
+            </div>
+            <button onclick="shareRefLink()" class="w-full bg-zinc-900 text-white py-3 rounded-xl text-sm font-bold">✈️ Share with friends</button>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="bg-gray-50 p-3 rounded-xl text-center">
+                    <p class="text-xs text-gray-400">TOTAL INVITED</p>
+                    <p id="ref-count" class="text-lg font-bold">0</p>
+                </div>
+                <div class="bg-gray-50 p-3 rounded-xl text-center">
+                    <p class="text-xs text-gray-400">TOTAL EARNED</p>
+                    <p id="ref-earned" class="text-lg font-bold">$0.00</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WALLET TAB -->
+    <div id="tab-wallet" class="tab-content px-4 space-y-4">
+        <div class="dark-card text-white rounded-2xl p-5">
+            <span class="text-xs text-gray-400">TOTAL BALANCE</span>
+            <div class="text-3xl font-extrabold my-1" id="wallet-balance">$0.00</div>
+            <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/10 text-xs">
+                <div>
+                    <span class="text-gray-400">TOTAL WITHDRAWN</span>
+                    <p id="total-withdrawn" class="font-bold text-sm">$0.00</p>
+                </div>
+                <div>
+                    <span class="text-gray-400">PENDING BALANCE</span>
+                    <p id="pending-balance" class="font-bold text-sm">$0.00</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
+            <h3 class="font-bold text-base">Request a withdrawal</h3>
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectMethod('USDT TRC20', this)" class="method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold">Crypto USDT</button>
+                <button onclick="selectMethod('PayPal', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">PayPal</button>
+                <button onclick="selectMethod('Mobile Top-up', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">Mobile Top-up</button>
+            </div>
+            <div>
+                <label class="text-xs font-bold text-gray-500">AMOUNT (Min $10.00)</label>
+                <input id="withdraw-amount" type="number" placeholder="10.00" class="w-full border p-3 rounded-xl mt-1 text-sm">
+            </div>
+            <div>
+                <label id="address-label" class="text-xs font-bold text-gray-500">USDT TRC20 WALLET ADDRESS</label>
+                <input id="withdraw-address" type="text" placeholder="Enter wallet address / email / phone" class="w-full border p-3 rounded-xl mt-1 text-sm">
+            </div>
+            <button onclick="submitWithdraw()" class="w-full bg-zinc-900 text-white py-3.5 rounded-xl text-sm font-bold">↓ Submit Withdrawal</button>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <div class="fixed bottom-4 left-4 right-4 bg-zinc-900 text-gray-400 rounded-2xl p-2 flex justify-around items-center shadow-xl z-50">
+        <button onclick="switchTab('home')" class="nav-btn text-white flex flex-col items-center text-xs py-1 px-3"><span>🏠</span>Home</button>
+        <button onclick="switchTab('tasks')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>📋</span>Tasks</button>
+        <button onclick="switchTab('spin')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>🎡</span>Spin</button>
+        <button onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>👥</span>Friends</button>
+        <button onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>💳</span>Wallet</button>
+    </div>
+
+    <script>
+        const API_URL = "https://earn-mowv.onrender.com"; // ඔයාගේ Render Backend URL එක දාන්න
+        const BOT_USERNAME = "EarnXInstant_bot"; // ඔයාගේ Bot username එක (@ නැතුව)
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let userData = {};
+        let selectedMethod = "USDT TRC20";
+        let currentRotation = 0;
+
+        async function apiCall(endpoint, body = null) {
+            const options = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": tg.initData
+                }
+            };
+            if (body) options.body = JSON.stringify(body);
+            const res = await fetch(`${API_URL}${endpoint}`, options);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Error");
+            return data;
+        }
+
+        async function loadUser() {
+            try {
+                userData = await apiCall("/api/init");
+                updateUI();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function updateUI() {
+            const name = userData.name || "User";
+            document.getElementById("user-name").innerText = name;
+            document.getElementById("user-avatar").innerText = name.substring(0, 2).toUpperCase();
+            
+            const bal = `$${(userData.balance || 0).toFixed(2)}`;
+            document.getElementById("balance-display").innerText = bal;
+            document.getElementById("wallet-balance").innerText = bal;
+            document.getElementById("total-withdrawn").innerText = `$${(userData.total_withdrawn || 0).toFixed(2)}`;
+            document.getElementById("pending-balance").innerText = `$${(userData.pending_withdrawal || 0).toFixed(2)}`;
+
+            document.getElementById("streak-count").innerText = userData.streak || 0;
+            document.getElementById("ads-count").innerText = userData.ads_watched_today || 0;
+            document.getElementById("ads-count-2").innerText = userData.ads_watched_today || 0;
+            document.getElementById("spins-left").innerText = `${userData.spins_left ?? 5}/5`;
+
+            document.getElementById("ref-link").value = `https://t.me/${BOT_USERNAME}/app?startapp=${userData._id}`;
+            document.getElementById("ref-count").innerText = userData.ref_count || 0;
+            document.getElementById("ref-earned").innerText = `$${(userData.ref_earned || 0).toFixed(2)}`;
+
+            // Render 7 days streak
+            const rewards = [0.3, 0.4, 0.5, 0.8, 1, 2, 3];
+            const container = document.getElementById("streak-days");
+            container.innerHTML = "";
+            rewards.forEach((r, idx) => {
+                const active = idx === (userData.streak % 7);
+                container.innerHTML += `
+                    <div class="p-1.5 rounded-lg ${active ? 'bg-zinc-900 text-white' : 'bg-gray-100 text-gray-500'}">
+                        <div class="text-[10px]">Day ${idx+1}</div>
+                        <div class="font-bold text-xs">$${r}</div>
+                    </div>
+                `;
+            });
+        }
+
+        async function claimDaily() {
+            try {
+                const res = await apiCall("/api/checkin");
+                tg.showAlert(`Claimed +$${res.reward.toFixed(2)}!`);
+                loadUser();
+            } catch (e) { tg.showAlert(e.message); }
+        }
+
+        async function watchAd() {
+            try {
+                // AdsGram SDK ඇත්නම්:
+                // const AdController = window.Adsgram.init({ blockId: "YOUR_BLOCK_ID" });
+                // await AdController.show();
+                
+                const res = await apiCall("/api/ad-reward");
+                tg.showAlert(`Ad completed! +$${res.reward.toFixed(2)}`);
+                loadUser();
+            } catch (e) { tg.showAlert(e.message); }
+        }
+
+        async function joinAndVerify(username, url) {
+            tg.openTelegramLink(url);
+            setTimeout(async () => {
+                try {
+                    const res = await apiCall("/api/verify-channel", { channel_username: username });
+                    tg.showAlert(`Verified! +$${res.reward.toFixed(2)}`);
+                    loadUser();
+                } catch (e) { tg.showAlert(e.message); }
+            }, 4000);
+        }
+
+        async function spinWheel() {
+            try {
+                const res = await apiCall("/api/spin");
+                currentRotation += 1440 + Math.floor(Math.random() * 360);
+                document.getElementById("wheel").style.transform = `rotate(${currentRotation}deg)`;
+                setTimeout(() => {
+                    tg.showAlert(`🎉 You won $${res.prize.toFixed(2)}!`);
+                    loadUser();
+                }, 4100);
+            } catch (e) { tg.showAlert(e.message); }
+        }
+
+        function copyRefLink() {
+            const input = document.getElementById("ref-link");
+            navigator.clipboard.writeText(input.value);
+            tg.showAlert("Invite link copied!");
+        }
+
+        function shareRefLink() {
+            const link = document.getElementById("ref-link").value;
+            tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join and earn daily rewards!")}`);
+        }
+
+        function selectMethod(method, btn) {
+            selectedMethod = method;
+            document.querySelectorAll(".method-btn").forEach(b => b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold");
+            btn.className = "method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold";
+            document.getElementById("address-label").innerText = `${method.toUpperCase()} DETAILS`;
+        }
+
+        async function submitWithdraw() {
+            const amount = parseFloat(document.getElementById("withdraw-amount").value);
+            const address = document.getElementById("withdraw-address").value.trim();
+            if (!amount || !address) return tg.showAlert("Please fill all fields!");
+            try {
+                await apiCall("/api/withdraw", { method: selectedMethod, amount, address });
+                tg.showAlert("Withdrawal request submitted!");
+                loadUser();
+            } catch (e) { tg.showAlert(e.message); }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+            document.getElementById(`tab-${tab}`).classList.add("active");
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("text-white"));
+            event.currentTarget.classList.add("text-white");
+        }
+
+        loadUser();
+    </script>
+</body>
+</html>
