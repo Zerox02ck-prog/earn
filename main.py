@@ -12,6 +12,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from telegram import Bot
 from database import users_col, withdrawals_col
+app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 BOT_TOKEN = "8871131592:AAH3PZ8o35IuKizw68opowtsZ_KmLjkJ5sQ"
 ADMIN_ID = 6257497317  # ඔයාගේ Telegram User ID එක දාන්න
@@ -48,15 +56,6 @@ async def stop_bot_polling():
         await tg_app.stop()
         await tg_app.shutdown()
 
-
-app = FastAPI()
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 def verify_telegram_data(init_data: str) -> dict:
     try:
