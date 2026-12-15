@@ -267,6 +267,10 @@
     </div>
 
     <script>
+window.onerror = function(msg, url, line) {
+    alert("JS Error (Line " + line + "): " + msg);
+};
+        
         const API_URL = "https://earn-mowv.onrender.com"; // ඔයාගේ Render Backend URL එක දාන්න
         const BOT_USERNAME = "EarnXInstant_bot"; // ඔයාගේ Bot username එක (@ නැතුව)
         const tg = window.Telegram.WebApp;
@@ -290,7 +294,10 @@
             if (!res.ok) throw new Error(data.detail || "Error");
             return data;
         }
-
+window.onerror = function(msg, url, line) {
+    alert("JS Error (Line " + line + "): " + msg);
+};
+        
         async function loadUser() {
             try {
                 userData = await apiCall("/api/init");
