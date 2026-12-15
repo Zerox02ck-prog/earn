@@ -396,7 +396,6 @@ window.onerror = function(msg, url, line) {
             tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Join and earn daily rewards!")}`);
         }
 
-        let selectedMethod = "USDT TRC20";
         function selectMethod(method, btn) {
             selectedMethod = method;
             document.querySelectorAll(".method-btn").forEach(b => b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold");
