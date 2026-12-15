@@ -392,7 +392,19 @@
             selectedMethod = method;
             document.querySelectorAll(".method-btn").forEach(b => b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold");
             btn.className = "method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold";
-            document.getElementById("address-label").innerText = `${method.toUpperCase()} DETAILS`;
+            
+            const addrInput = document.getElementById("withdraw-address");
+            const addrLabel = document.getElementById("address-label");
+            if (method === "USDT TRC20") {
+                addrLabel.innerText = "USDT TRC20 WALLET ADDRESS";
+                addrInput.placeholder = "Enter your TRC20 address (starts with T...)";
+            } else if (method === "PayPal") {
+                addrLabel.innerText = "PAYPAL EMAIL ADDRESS";
+                addrInput.placeholder = "Enter your PayPal email (e.g. user@gmail.com)";
+            } else {
+                addrLabel.innerText = "MOBILE NUMBER & NETWORK";
+                addrInput.placeholder = "e.g. +94 77 123 4567 (Dialog / Mobitel)";
+            }
         }
 
         async function submitWithdraw() {
