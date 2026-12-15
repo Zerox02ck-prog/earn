@@ -2,6 +2,9 @@ import hmac
 import hashlib
 import json
 import random
+import asyncio
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from telegram.ext import Application, CommandHandler, ContextTypes
 from datetime import datetime, timezone, timedelta
 from urllib.parse import parse_qsl
 from fastapi import FastAPI, Header, HTTPException
@@ -13,6 +16,38 @@ from database import users_col, withdrawals_col
 BOT_TOKEN = "8871131592:AAH3PZ8o35IuKizw68opowtsZ_KmLjkJ5sQ"
 ADMIN_ID = 6257497317  # ඔයාගේ Telegram User ID එක දාන්න
 bot = Bot(token=BOT_TOKEN)
+MINI_APP_URL = "https://zerox02ck-prog.github.io/earn/"
+
+async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    ref_link = f"https://t.me/EarnXInstant_bot/app?startapp={user_id}"
+    keyboard = InlineKeyboardMarkup([
+        [InlineKeyboardButton("🚀 Open EarnX Mini App", web_app=WebAppInfo(url=MINI_APP_URL))],
+        [InlineKeyboardButton("👥 Invite Friends", url=f"https://t.me/share/url?url={ref_link}&text=Join%20EarnX!")]
+    ])
+    await update.message.reply_text(
+        "Welcome to *EarnX*! Tap below to open the Mini App and start earning.",
+        reply_markup=keyboard,
+        parse_mode="Markdown"
+    )
+
+@app.on_event("startup")
+async def start_bot_polling():
+    tg_app = Application.builder().token(BOT_TOKEN).build()
+    tg_app.add_handler(CommandHandler("start", start_cmd))
+    await tg_app.initialize()
+    await tg_app.start()
+    asyncio.create_task(tg_app.updater.start_polling(drop_pending_updates=True))
+    app.state.tg_app = tg_app
+
+@app.on_event("shutdown")
+async def stop_bot_polling():
+    tg_app = getattr(app.state, "tg_app", None)
+    if tg_app:
+        await tg_app.updater.stop()
+        await tg_app.stop()
+        await tg_app.shutdown()
+
 
 app = FastAPI()
 
