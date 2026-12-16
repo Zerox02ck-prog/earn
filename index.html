@@ -12,7 +12,7 @@
         body {
             background-color: #f4f5f7;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            padding-bottom: 90px;
+            padding-bottom: 96px;
             user-select: none;
         }
         .dark-card {
@@ -20,7 +20,7 @@
         }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-        
+
         /* Lucky Spin Wheel */
         .wheel-container {
             position: relative;
@@ -83,13 +83,12 @@
             </div>
         </div>
         <div class="flex gap-2">
-            <button onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
+            <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
         </div>
     </div>
 
     <!-- HOME TAB -->
     <div id="tab-home" class="tab-content active px-4 space-y-4">
-        <!-- Balance Card -->
         <div class="dark-card text-white rounded-2xl p-5 shadow-lg">
             <div class="flex justify-between items-center mb-1">
                 <span class="text-xs text-gray-400 tracking-wider uppercase">Total Balance</span>
@@ -100,32 +99,28 @@
                 <span class="text-xs text-gray-400">USD</span>
             </div>
             <div class="grid grid-cols-2 gap-3">
-                <button onclick="switchTab('tasks')" class="bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-sm font-semibold">Earn More</button>
-                <button onclick="switchTab('wallet')" class="bg-white text-black py-2.5 rounded-xl text-sm font-semibold">↓ Withdraw</button>
+                <button type="button" onclick="switchTab('tasks')" class="bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-sm font-semibold">Earn More</button>
+                <button type="button" onclick="switchTab('wallet')" class="bg-white text-black py-2.5 rounded-xl text-sm font-semibold">↓ Withdraw</button>
             </div>
         </div>
 
-        <!-- Daily Check-in -->
         <div class="bg-white rounded-2xl p-4 shadow-sm">
             <div class="flex justify-between items-center mb-3">
                 <div>
                     <h3 class="font-bold text-base">Daily check-in</h3>
                     <p class="text-xs text-gray-500">🔥 <span id="streak-count">0</span>-day streak</p>
                 </div>
-                <button id="claim-btn" onclick="claimDaily()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
+                <button id="claim-btn" type="button" onclick="claimDaily()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
                     🎁 Claim
                 </button>
             </div>
-            <div id="streak-days" class="grid grid-cols-7 gap-1.5 text-center">
-                <!-- JS මගින් render වේ -->
-            </div>
+            <div id="streak-days" class="grid grid-cols-7 gap-1.5 text-center"></div>
         </div>
 
-        <!-- Quick Tasks Preview -->
         <div>
             <div class="flex justify-between items-center mb-2">
                 <h3 class="font-bold text-sm">Open tasks</h3>
-                <button onclick="switchTab('tasks')" class="text-xs text-gray-500">All tasks ›</button>
+                <button type="button" onclick="switchTab('tasks')" class="text-xs text-gray-500">All tasks ›</button>
             </div>
             <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
                 <div class="flex justify-between items-center">
@@ -133,7 +128,7 @@
                         <h4 class="font-bold text-sm">Watch Ads (AdsGram)</h4>
                         <p class="text-xs text-gray-500">Earn $0.20 per ad (<span id="ads-count">0</span>/10)</p>
                     </div>
-                    <button onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">📺 Watch</button>
+                    <button type="button" onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">📺 Watch</button>
                 </div>
             </div>
         </div>
@@ -153,7 +148,7 @@
                     <h4 class="font-bold text-sm mt-1">Watch Short Video Ads</h4>
                     <p class="text-xs text-gray-500">Watched: <span id="ads-count-2">0</span>/10 ads</p>
                 </div>
-                <button onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Watch</button>
+                <button type="button" onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Watch</button>
             </div>
 
             <div class="flex justify-between items-center">
@@ -162,7 +157,7 @@
                     <h4 class="font-bold text-sm mt-1">Join Official Channel</h4>
                     <p class="text-xs text-gray-500">@YourChannelUsername</p>
                 </div>
-                <button onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Join & Verify</button>
+                <button type="button" onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Join & Verify</button>
             </div>
         </div>
     </div>
@@ -185,7 +180,7 @@
             <div class="wheel-container my-4">
                 <div class="pointer"></div>
                 <div id="wheel"></div>
-                <button id="spin-btn" onclick="spinWheel()" class="spin-btn">SPIN</button>
+                <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
             </div>
             <p class="text-xs text-gray-500 mt-4">Prizes: $0.10, $0.20, $0.50, $1, $2, $3, $4, $5</p>
         </div>
@@ -203,10 +198,10 @@
                 <label class="text-xs font-bold text-gray-400 uppercase">Your Invite Link</label>
                 <div class="flex gap-2 mt-1">
                     <input id="ref-link" type="text" readonly class="w-full bg-gray-100 text-xs p-3 rounded-xl text-gray-700 outline-none">
-                    <button onclick="copyRefLink()" class="bg-gray-200 px-4 rounded-xl text-xs font-bold">Copy</button>
+                    <button type="button" onclick="copyRefLink()" class="bg-gray-200 px-4 rounded-xl text-xs font-bold">Copy</button>
                 </div>
             </div>
-            <button onclick="shareRefLink()" class="w-full bg-zinc-900 text-white py-3 rounded-xl text-sm font-bold">✈️ Share with friends</button>
+            <button type="button" onclick="shareRefLink()" class="w-full bg-zinc-900 text-white py-3 rounded-xl text-sm font-bold">✈️ Share with friends</button>
             <div class="grid grid-cols-2 gap-3 pt-2">
                 <div class="bg-gray-50 p-3 rounded-xl text-center">
                     <p class="text-xs text-gray-400">TOTAL INVITED</p>
@@ -239,37 +234,36 @@
 
         <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
             <h3 class="font-bold text-base">Request a withdrawal</h3>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="selectMethod('USDT TRC20', this)" class="method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold">💵 USDT (TRC20)</button>
                 <button type="button" onclick="selectMethod('Litecoin (LTC)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">🪙 Litecoin (LTC)</button>
                 <button type="button" onclick="selectMethod('Bitcoin (BTC)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">₿ Bitcoin (BTC)</button>
                 <button type="button" onclick="selectMethod('TRON (TRX)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">⚡ TRON (TRX)</button>
-                <button onclick="selectMethod('PayPal', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">PayPal</button>
+            </div>
             <div>
                 <label class="text-xs font-bold text-gray-500">AMOUNT (Min $10.00)</label>
                 <input id="withdraw-amount" type="number" placeholder="10.00" class="w-full border p-3 rounded-xl mt-1 text-sm">
             </div>
             <div>
-                <label id="address-label" class="text-xs font-bold text-gray-500">USDT TRC20 WALLET ADDRESS</label>
-                <input id="withdraw-address" type="text" placeholder="Enter wallet address / email / phone" class="w-full border p-3 rounded-xl mt-1 text-sm">
+                <label id="address-label" class="text-xs font-bold text-gray-500">USDT (TRC20) WALLET ADDRESS</label>
+                <input id="withdraw-address" type="text" placeholder="Enter TRC20 wallet address (starts with T...)" class="w-full border p-3 rounded-xl mt-1 text-sm">
             </div>
-            <button onclick="submitWithdraw()" class="w-full bg-zinc-900 text-white py-3.5 rounded-xl text-sm font-bold">↓ Submit Withdrawal</button>
+            <button type="button" onclick="submitWithdraw()" class="w-full bg-zinc-900 text-white py-3.5 rounded-xl text-sm font-bold">↓ Submit Withdrawal</button>
         </div>
     </div>
 
     <!-- Bottom Navigation Bar -->
-    <div class="fixed bottom-4 left-4 right-4 bg-zinc-900 text-gray-400 rounded-2xl p-2 flex justify-around items-center shadow-xl z-50">
-        <button onclick="switchTab('home')" class="nav-btn text-white flex flex-col items-center text-xs py-1 px-3"><span>🏠</span>Home</button>
-        <button onclick="switchTab('tasks')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>📋</span>Tasks</button>
-        <button onclick="switchTab('spin')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>🎡</span>Spin</button>
-        <button onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>👥</span>Friends</button>
-        <button onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>💳</span>Wallet</button>
+    <div id="bottom-nav" class="fixed bottom-4 left-4 right-4 bg-zinc-900 text-gray-400 rounded-2xl p-2 flex justify-around items-center shadow-xl z-50">
+        <button id="nav-home" type="button" onclick="switchTab('home')" class="nav-btn text-white flex flex-col items-center text-xs py-1 px-3"><span>🏠</span>Home</button>
+        <button id="nav-tasks" type="button" onclick="switchTab('tasks')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>📋</span>Tasks</button>
+        <button id="nav-spin" type="button" onclick="switchTab('spin')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>🎡</span>Spin</button>
+        <button id="nav-friends" type="button" onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>👥</span>Friends</button>
+        <button id="nav-wallet" type="button" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>💳</span>Wallet</button>
     </div>
 
     <script>
-        
-        const API_URL = "https://earn-mowv.onrender.com"; // ඔයාගේ Render Backend URL එක දාන්න
-        const BOT_USERNAME = "EarnXInstant_bot"; // ඔයාගේ Bot username එක (@ නැතුව)
+        const API_URL = "https://earn-mowv.onrender.com";
+        const BOT_USERNAME = "EarnXInstant_bot";
         const tg = window.Telegram.WebApp;
         tg.expand();
 
@@ -292,7 +286,6 @@
             return data;
         }
 
-        
         async function loadUser() {
             try {
                 userData = await apiCall("/api/init");
@@ -306,7 +299,7 @@
             const name = userData.name || "User";
             document.getElementById("user-name").innerText = name;
             document.getElementById("user-avatar").innerText = name.substring(0, 2).toUpperCase();
-            
+
             const bal = `$${(userData.balance || 0).toFixed(2)}`;
             document.getElementById("balance-display").innerText = bal;
             document.getElementById("wallet-balance").innerText = bal;
@@ -322,15 +315,14 @@
             document.getElementById("ref-count").innerText = userData.ref_count || 0;
             document.getElementById("ref-earned").innerText = `$${(userData.ref_earned || 0).toFixed(2)}`;
 
-            // Render 7 days streak
             const rewards = [0.3, 0.4, 0.5, 0.8, 1, 2, 3];
             const container = document.getElementById("streak-days");
             container.innerHTML = "";
             rewards.forEach((r, idx) => {
-                const active = idx === (userData.streak % 7);
+                const active = idx === ((userData.streak || 0) % 7);
                 container.innerHTML += `
                     <div class="p-1.5 rounded-lg ${active ? 'bg-zinc-900 text-white' : 'bg-gray-100 text-gray-500'}">
-                        <div class="text-[10px]">Day ${idx+1}</div>
+                        <div class="text-[10px]">Day ${idx + 1}</div>
                         <div class="font-bold text-xs">$${r}</div>
                     </div>
                 `;
@@ -347,10 +339,6 @@
 
         async function watchAd() {
             try {
-                // AdsGram SDK ඇත්නම්:
-                // const AdController = window.Adsgram.init({ blockId: "YOUR_BLOCK_ID" });
-                // await AdController.show();
-                
                 const res = await apiCall("/api/ad-reward");
                 tg.showAlert(`Ad completed! +$${res.reward.toFixed(2)}`);
                 loadUser();
@@ -393,12 +381,14 @@
 
         function selectMethod(method, btn) {
             selectedMethod = method;
-            document.querySelectorAll(".method-btn").forEach(b => b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold");
+            document.querySelectorAll(".method-btn").forEach(b => {
+                b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold";
+            });
             btn.className = "method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold";
-            
+
             const addrInput = document.getElementById("withdraw-address");
             const addrLabel = document.getElementById("address-label");
-            
+
             if (method === "USDT TRC20") {
                 addrLabel.innerText = "USDT (TRC20) WALLET ADDRESS";
                 addrInput.placeholder = "Enter TRC20 wallet address (starts with T...)";
@@ -411,11 +401,7 @@
             } else if (method === "TRON (TRX)") {
                 addrLabel.innerText = "TRON (TRX) WALLET ADDRESS";
                 addrInput.placeholder = "Enter TRX wallet address (starts with T...)";
-        
-           } else if (method === "PayPal") {
-                addrLabel.innerText = "PAYPAL EMAIL ADDRESS";
-                addrInput.placeholder = "Enter your PayPal email (e.g. user@gmail.com)";
-           } 
+            }
         }
 
         async function submitWithdraw() {
@@ -435,9 +421,13 @@
 
         function switchTab(tab) {
             document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
-            document.getElementById(`tab-${tab}`).classList.add("active");
+            const targetTab = document.getElementById(`tab-${tab}`);
+            if (targetTab) targetTab.classList.add("active");
+
             document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("text-white"));
-            event.currentTarget.classList.add("text-white");
+            const activeNav = document.getElementById(`nav-${tab}`);
+            if (activeNav) activeNav.classList.add("text-white");
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         loadUser();
