@@ -3,6 +3,7 @@ import hashlib
 import json
 import random
 import asyncio
+from bson import ObjectId
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 from datetime import datetime, timezone, timedelta
@@ -443,104 +444,109 @@ async def request_withdraw(req: WithdrawReq, authorization: str = Header(...)):
 
 async def handle_withdrawal_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if query.from_user.id != ADMIN_ID:
-        await query.answer("Unauthorized!", show_alert=True)
+    if not query:
         return
 
     await query.answer()
-    data = query.data  # wd_approve_<id> හෝ wd_reject_<id>
-    action, wid = data.split("_")[1], data.split("_")[2]
+
+    if query.from_user.id != ADMIN_ID:
+        await query.answer("Not authorized!", show_alert=True)
+        return
 
     try:
-        oid = ObjectId(wid)
-    except InvalidId:
-        await query.edit_message_text("❌ Invalid Request ID.")
-        return
+        data = query.data or ""
+        # Expected format: wd_approve_<id> or wd_reject_<id>
+        parts = data.split("_", 2)
+        if len(parts) != 3:
+            return
 
-    w = await withdrawals_col.find_one({"_id": oid})
-    if not w:
-        await query.edit_message_text("❌ Request not found in database.")
-        return
+        action = parts[1]   # "approve" or "reject"
+        wd_id = parts[2]
 
-    if w.get("status") != "pending":
-        await query.edit_message_text(f"⚠️ Already processed ({w.get('status').upper()}).")
-        return
+        wd = await withdrawals_col.find_one({"_id": ObjectId(wd_id)})
+        if not wd:
+            await query.edit_message_text(
+                query.message.text + "\n\n⚠️ Withdrawal record not found."
+            )
+            return
 
-    if action == "approve":
-        await withdrawals_col.update_one(
-            {"_id": oid},
-            {"$set": {"status": "approved", "processed_at": datetime.now(timezone.utc)}}
-        )
-        await users_col.update_one(
-            {"_id": w["user_id"]},
-            {
-                "$inc": {
-                    "pending_withdrawal": -float(w["amount"]),
-                    "total_withdrawn": float(w["amount"])
+        if wd.get("status") != "pending":
+            await query.edit_message_text(
+                query.message.text + f"\n\nℹ️ Already marked as: {wd.get('status')}"
+            )
+            return
+
+        user_id = int(wd["user_id"])
+        amount = float(wd["amount"])
+        method = wd.get("method", "Crypto")
+        address = wd.get("address", "")
+
+        if action == "approve":
+            await withdrawals_col.update_one(
+                {"_id": wd["_id"]},
+                {"$set": {"status": "approved", "updated_at": datetime.now(timezone.utc)}}
+            )
+            await users_col.update_one(
+                {"_id": user_id},
+                {
+                    "$inc": {
+                        "total_withdrawn": amount,
+                        "pending_withdrawal": -amount
+                    }
                 }
-            }
-        )
-
-        # Admin message එක update කරනවා
-        await query.edit_message_text(
-            text=(
-                f"✅ *WITHDRAWAL SENT (APPROVED)*\n\n"
-                f"👤 *User:* {w.get('user_name', 'User')} (`{w['user_id']}`)\n"
-                f"💰 *Amount:* *${w['amount']:.2f}*\n"
-                f"🏦 *Method:* {w['method']}\n"
-                f"📋 *Account:* `{w['address']}`"
-            ),
-            parse_mode="Markdown"
-        )
-
-        # User ට Bot එක හරහා "Withdraw Sent" message එක යවනවා
-        try:
-            await bot.send_message(
-                chat_id=w["user_id"],
-                text=(
-                    f"✅ *Withdraw Sent!*\n\n"
-                    f"Your withdrawal of *${w['amount']:.2f}* via *{w['method']}* has been approved and sent to:\n"
-                    f"`{w['address']}`\n\n"
-                    f"Thank you for using EarnX! 🎉"
-                ),
+            )
+            await query.edit_message_text(
+                query.message.text + "\n\n✅ **APPROVED & MARKED SENT**",
                 parse_mode="Markdown"
             )
-        except Exception:
-            pass
+            try:
+                await context.bot.send_message(
+                    chat_id=user_id,
+                    text=(
+                        f"✅ *Withdrawal Approved!*\n\n"
+                        f"💵 Amount: *${amount:.2f}*\n"
+                        f"🏦 Method: *{method}*\n"
+                        f"📬 Address: `{address}`\n\n"
+                        f"Your payment has been sent."
+                    ),
+                    parse_mode="Markdown"
+                )
+            except Exception as notify_err:
+                print("User notify error:", notify_err)
 
-    elif action == "reject":
-        await withdrawals_col.update_one(
-            {"_id": oid},
-            {"$set": {"status": "rejected", "processed_at": datetime.now(timezone.utc)}}
-        )
-        await users_col.update_one(
-            {"_id": w["user_id"]},
-            {
-                "$inc": {
-                    "pending_withdrawal": -float(w["amount"]),
-                    "balance": float(w["amount"])
+        elif action == "reject":
+            await withdrawals_col.update_one(
+                {"_id": wd["_id"]},
+                {"$set": {"status": "rejected", "updated_at": datetime.now(timezone.utc)}}
+            )
+            await users_col.update_one(
+                {"_id": user_id},
+                {
+                    "$inc": {
+                        "balance": amount,
+                        "pending_withdrawal": -amount
+                    }
                 }
-            }
-        )
-
-        await query.edit_message_text(
-            text=(
-                f"❌ *WITHDRAWAL REJECTED & REFUNDED*\n\n"
-                f"👤 *User:* {w.get('user_name', 'User')} (`{w['user_id']}`)\n"
-                f"💰 *Amount:* *${w['amount']:.2f}*\n"
-                f"🏦 *Method:* {w['method']}"
-            ),
-            parse_mode="Markdown"
-        )
-
-        try:
-            await bot.send_message(
-                chat_id=w["user_id"],
-                text=(
-                    f"❌ *Withdrawal Rejected*\n\n"
-                    f"Your withdrawal request of *${w['amount']:.2f}* ({w['method']}) was rejected, and *${w['amount']:.2f}* has been refunded back to your wallet balance."
-                ),
+            )
+            await query.edit_message_text(
+                query.message.text + "\n\n❌ **REJECTED & REFUNDED**",
                 parse_mode="Markdown"
             )
+            try:
+                await context.bot.send_message(
+                    chat_id=user_id,
+                    text=(
+                        f"❌ *Withdrawal Rejected*\n\n"
+                        f"💵 Amount: *${amount:.2f}* has been refunded to your balance."
+                    ),
+                    parse_mode="Markdown"
+                )
+            except Exception as notify_err:
+                print("User notify error:", notify_err)
+
+    except Exception as e:
+        print("Callback error:", e)
+        try:
+            await query.answer(f"Error: {str(e)[:150]}", show_alert=True)
         except Exception:
             pass
