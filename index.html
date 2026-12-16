@@ -163,28 +163,46 @@
     </div>
 
     <!-- SPIN TAB -->
-    <div id="tab-spin" class="tab-content px-4 space-y-4">
-        <div class="dark-card text-white rounded-2xl p-5 flex justify-between items-center">
-            <div>
-                <span class="text-xs bg-white/10 px-2 py-0.5 rounded">Daily Bonus</span>
-                <h2 class="text-xl font-bold mt-1">Lucky Spin</h2>
-                <p class="text-xs text-gray-400">Spin the wheel daily and win up to $5!</p>
-            </div>
-            <div class="text-right">
-                <p class="text-xs text-gray-400">Spins Left</p>
-                <p id="spins-left" class="text-lg font-bold text-emerald-400">5/5</p>
-            </div>
+<div id="tab-spin" class="tab-content px-4 space-y-4">
+    <div class="dark-card text-white rounded-2xl p-5 flex justify-between items-center">
+        <div>
+            <span class="text-xs bg-white/10 px-2 py-0.5 rounded">Lucky Wheel</span>
+            <h2 class="text-xl font-bold mt-1">Lucky Spin</h2>
+            <p class="text-xs text-gray-400">1 free spin on join • +1 spin per 5 ads or 3 referrals</p>
         </div>
-
-        <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
-            <div class="wheel-container my-4">
-                <div class="pointer"></div>
-                <div id="wheel"></div>
-                <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
-            </div>
-            <p class="text-xs text-gray-500 mt-4">Prizes: $0.10, $0.20, $0.50, $1, $2, $3, $4, $5</p>
+        <div class="text-right">
+            <p class="text-xs text-gray-400">Available Spins</p>
+            <p id="spins-left" class="text-2xl font-extrabold text-emerald-400">0</p>
         </div>
     </div>
+
+    <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
+        <div class="wheel-container my-4">
+            <div class="pointer"></div>
+            <div id="wheel"></div>
+            <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
+        </div>
+        <p class="text-xs text-gray-500 mt-4 font-medium">
+            Prizes: $0.01 • $0.05 • $0.10 • $0.25 • $0.50 • $0.75 • $1 • $5
+        </p>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2 text-xs">
+        <h3 class="font-bold text-sm">How to earn more spins</h3>
+        <div class="flex justify-between py-1 border-b">
+            <span class="text-gray-600">🎁 Welcome Bonus (First Join)</span>
+            <span class="font-bold text-emerald-600">1 Free Spin</span>
+        </div>
+        <div class="flex justify-between py-1 border-b">
+            <span class="text-gray-600">📺 Watch Ads (Every 5 ads)</span>
+            <span id="ads-spin-progress" class="font-bold">0/5 ads → +1 Spin</span>
+        </div>
+        <div class="flex justify-between py-1">
+            <span class="text-gray-600">👥 Invite Friends (Every 3 referrals)</span>
+            <span id="refs-spin-progress" class="font-bold">0/3 refs → +1 Spin</span>
+        </div>
+    </div>
+</div>
 
     <!-- FRIENDS TAB -->
     <div id="tab-friends" class="tab-content px-4 space-y-4">
@@ -309,8 +327,15 @@
             document.getElementById("streak-count").innerText = userData.streak || 0;
             document.getElementById("ads-count").innerText = userData.ads_watched_today || 0;
             document.getElementById("ads-count-2").innerText = userData.ads_watched_today || 0;
-            document.getElementById("spins-left").innerText = `${userData.spins_left ?? 5}/5`;
-
+            const spinsLeft = userData.spins_left ?? 0;
+            document.getElementById("spins-left").innerText = `${spinsLeft}`;
+            
+            const adsTotal = userData.ads_watched_total ?? (userData.ads_watched_today || 0);
+            const refsTotal = userData.ref_count || 0;
+            const adsProgEl = document.getElementById("ads-spin-progress");
+            const refsProgEl = document.getElementById("refs-spin-progress");
+            if (adsProgEl) adsProgEl.innerText = `${adsTotal % 5}/5 ads → +1 Spin`;
+            if (refsProgEl) refsProgEl.innerText = `${refsTotal % 3}/3 refs → +1 Spin`;
             document.getElementById("ref-link").value = `https://t.me/${BOT_USERNAME}/app?startapp=${userData._id}`;
             document.getElementById("ref-count").innerText = userData.ref_count || 0;
             document.getElementById("ref-earned").innerText = `$${(userData.ref_earned || 0).toFixed(2)}`;
@@ -357,15 +382,21 @@
         }
 
         async function spinWheel() {
+            const btn = document.getElementById("spin-btn");
+            btn.disabled = true;
             try {
                 const res = await apiCall("/api/spin");
                 currentRotation += 1440 + Math.floor(Math.random() * 360);
                 document.getElementById("wheel").style.transform = `rotate(${currentRotation}deg)`;
                 setTimeout(() => {
-                    tg.showAlert(`🎉 You won $${res.prize.toFixed(2)}!`);
+                    tg.showAlert(`🎉 You won $${Number(res.prize).toFixed(2)}!`);
                     loadUser();
+                    btn.disabled = false;
                 }, 4100);
-            } catch (e) { tg.showAlert(e.message); }
+            } catch (e) {
+                btn.disabled = false;
+                tg.showAlert(e.message);
+            }
         }
 
         function copyRefLink() {
