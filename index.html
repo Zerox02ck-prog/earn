@@ -32,18 +32,8 @@
             width: 100%;
             height: 100%;
             border-radius: 50%;
-            border: 6px solid #e5e7eb;
+            transform-origin: center center;
             transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
-            background: conic-gradient(
-                #1f2937 0deg 45deg,
-                #ffffff 45deg 90deg,
-                #f3f4f6 90deg 135deg,
-                #ffffff 135deg 180deg,
-                #f3f4f6 180deg 225deg,
-                #ffffff 225deg 270deg,
-                #f3f4f6 270deg 315deg,
-                #ffffff 315deg 360deg
-            );
         }
         .spin-btn {
             position: absolute;
@@ -179,7 +169,39 @@
     <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
         <div class="wheel-container my-4">
             <div class="pointer"></div>
-            <div id="wheel"></div>
+            <svg id="wheel" viewBox="0 0 260 260" class="w-full h-full rounded-full shadow-md border-4 border-gray-200">
+                <!-- Slice 1: $0.01 (0° - 45°) -->
+                <path d="M130,130 L130,4 A126,126 0 0,1 219.1,40.9 Z" fill="#18181b"/>
+                <text x="162" y="42" fill="#ffffff" font-size="12" font-weight="bold" transform="rotate(22.5, 162, 42)" text-anchor="middle">$0.01</text>
+        
+                <!-- Slice 2: $0.05 (45° - 90°) -->
+                <path d="M130,130 L219.1,40.9 A126,126 0 0,1 256,130 Z" fill="#ffffff"/>
+                <text x="218" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(67.5, 218, 98)" text-anchor="middle">$0.05</text>
+        
+                <!-- Slice 3: $0.10 (90° - 135°) -->
+                <path d="M130,130 L256,130 A126,126 0 0,1 219.1,219.1 Z" fill="#f3f4f6"/>
+                <text x="218" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(112.5, 218, 162)" text-anchor="middle">$0.10</text>
+        
+                <!-- Slice 4: $0.25 (135° - 180°) -->
+                <path d="M130,130 L219.1,219.1 A126,126 0 0,1 130,256 Z" fill="#ffffff"/>
+                <text x="162" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(157.5, 162, 218)" text-anchor="middle">$0.25</text>
+        
+                <!-- Slice 5: $0.50 (180° - 225°) -->
+                <path d="M130,130 L130,256 A126,126 0 0,1 40.9,219.1 Z" fill="#f3f4f6"/>
+                <text x="98" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(202.5, 98, 218)" text-anchor="middle">$0.50</text>
+        
+                <!-- Slice 6: $0.75 (225° - 270°) -->
+                <path d="M130,130 L40.9,219.1 A126,126 0 0,1 4,130 Z" fill="#ffffff"/>
+                <text x="42" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(247.5, 42, 162)" text-anchor="middle">$0.75</text>
+        
+                <!-- Slice 7: $1 (270° - 315°) -->
+                <path d="M130,130 L4,130 A126,126 0 0,1 40.9,40.9 Z" fill="#f3f4f6"/>
+                <text x="42" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(292.5, 42, 98)" text-anchor="middle">$1</text>
+        
+                <!-- Slice 8: $5 (315° - 360°) -->
+                <path d="M130,130 L40.9,40.9 A126,126 0 0,1 130,4 Z" fill="#10b981"/>
+                <text x="98" y="42" fill="#ffffff" font-size="13" font-weight="extrabold" transform="rotate(337.5, 98, 42)" text-anchor="middle">$5</text>
+            </svg>
             <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
         </div>
         <p class="text-xs text-gray-500 mt-4 font-medium">
