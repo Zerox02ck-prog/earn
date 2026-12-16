@@ -235,7 +235,7 @@ async def init_user(authorization: str = Header(...)):
                 referred_by = ref_id
                 await users_col.update_one(
                     {"_id": ref_id},
-                    {"$inc": {"balance": 0.50, "ref_count": 1, "ref_earned": 0.50}}
+                    {"$inc": {"balance": 0.05, "ref_count": 1, "ref_earned": 0.05}}
                 )
 
         user = {
@@ -393,8 +393,8 @@ async def request_withdraw(req: WithdrawReq, authorization: str = Header(...)):
     user_id = tg_user["id"]
     user = await users_col.find_one({"_id": user_id})
 
-    if req.amount < 10.0:
-        raise HTTPException(status_code=400, detail="Minimum withdrawal is $10.00")
+    if req.amount < 2.0:
+        raise HTTPException(status_code=400, detail="Minimum withdrawal is $2.00")
     if user.get("balance", 0) < req.amount:
         raise HTTPException(status_code=400, detail="Insufficient balance")
 
