@@ -25,6 +25,33 @@ BOT_TOKEN = "8871131592:AAH3PZ8o35IuKizw68opowtsZ_KmLjkJ5sQ"
 ADMIN_ID = 6257497317  # ඔයාගේ Telegram User ID එක දාන්න
 bot = Bot(token=BOT_TOKEN)
 MINI_APP_URL = "https://zerox02ck-prog.github.io/earn/"
+SPIN_PRIZES = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 1.00, 5.00]
+# Weights: පොඩි prizes වැඩියෙන් එන්නත්, $5 වගේ ලොකු prize එක අඩුවෙන් එන්නත්
+SPIN_WEIGHTS = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
+
+def sync_user_spins(user: dict) -> dict:
+    """
+    User ට ලැබිය යුතු total spins vs භාවිතා කළ spins ගණනය කරලා
+    spins_left update කරන helper function එක.
+    """
+    granted_welcome = 1  # පළවෙනි join එකට free spin 1
+    ads_total = int(user.get("ads_watched_total", user.get("ads_watched_today", 0)) or 0)
+    refs_total = int(user.get("ref_count", 0) or 0)
+
+    granted_from_ads = ads_total // 5      # සෑම ads 5කටම 1 spin
+    granted_from_refs = refs_total // 3    # සෑම referrals 3කටම 1 spin
+
+    total_earned_spins = granted_welcome + granted_from_ads + granted_from_refs
+    spins_used = int(user.get("spins_used", 0) or 0)
+    spins_left = max(0, total_earned_spins - spins_used)
+
+    return {
+        "spins_left": spins_left,
+        "spins_used": spins_used,
+        "total_earned_spins": total_earned_spins,
+        "ads_to_next_spin": 5 - (ads_total % 5),
+        "refs_to_next_spin": 3 - (refs_total % 3),
+    }
 
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
@@ -197,6 +224,7 @@ async def init_user(authorization: str = Header(...)):
 
     user = await users_col.find_one({"_id": user_id})
     now = datetime.now(timezone.utc)
+    today_str = now.strftime("%Y-%m-%d")
 
     if not user:
         referred_by = None
@@ -217,9 +245,10 @@ async def init_user(authorization: str = Header(...)):
             "streak": 0,
             "last_checkin": None,
             "ads_watched_today": 0,
-            "last_ad_date": now.strftime("%Y-%m-%d"),
-            "spins_left": 5,
-            "last_spin_date": now.strftime("%Y-%m-%d"),
+            "ads_watched_total": 0,
+            "last_ad_date": today_str,
+            "spins_used": 0,
+            "spins_left": 1,
             "joined_channels": [],
             "referred_by": referred_by,
             "ref_count": 0,
@@ -229,17 +258,21 @@ async def init_user(authorization: str = Header(...)):
         }
         await users_col.insert_one(user)
     else:
-        today_str = now.strftime("%Y-%m-%d")
         updates = {}
         if user.get("last_ad_date") != today_str:
             updates["ads_watched_today"] = 0
             updates["last_ad_date"] = today_str
-        if user.get("last_spin_date") != today_str:
-            updates["spins_left"] = 5
-            updates["last_spin_date"] = today_str
-        if updates:
-            await users_col.update_one({"_id": user_id}, {"$set": updates})
-            user.update(updates)
+        if "ads_watched_total" not in user:
+            updates["ads_watched_total"] = int(user.get("ads_watched_today", 0) or 0)
+        if "spins_used" not in user:
+            updates["spins_used"] = 0
+
+        merged_user = {**user, **updates}
+        spin_state = sync_user_spins(merged_user)
+        updates["spins_left"] = spin_state["spins_left"]
+
+        await users_col.update_one({"_id": user_id}, {"$set": updates})
+        user.update(updates)
 
     return user
 
@@ -281,9 +314,12 @@ async def ad_reward(authorization: str = Header(...)):
     reward = 0.20
     await users_col.update_one(
         {"_id": user_id},
-        {"$inc": {"balance": reward, "ads_watched_today": 1}}
+        {"$inc": {"balance": reward, "ads_watched_today": 1, "ads_watched_total": 1}}
     )
-    return {"reward": reward}
+    updated_user = await users_col.find_one({"_id": user_id})
+    spin_state = sync_user_spins(updated_user)
+    await users_col.update_one({"_id": user_id}, {"$set": {"spins_left": spin_state["spins_left"]}})
+    return {"reward": reward, "spins_left": spin_state["spins_left"]}
 
 class ChannelVerifyReq(BaseModel):
     channel_username: str
@@ -320,20 +356,32 @@ async def lucky_spin(authorization: str = Header(...)):
     user_id = tg_user["id"]
     user = await users_col.find_one({"_id": user_id})
 
-    if user.get("spins_left", 0) <= 0:
-        raise HTTPException(status_code=400, detail="No spins left today!")
+    spin_state = sync_user_spins(user)
+    if spin_state["spins_left"] <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="No spins left! Watch 5 ads or invite 3 friends to get +1 spin."
+        )
 
-    # Weighted prizes (වැඩි වාර ගණනක් පොඩි prizes එන විදිහට)
-    prizes = [0.1, 0.2, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]
-    weights = [45, 30, 15, 5, 2, 1.5, 1, 0.5]
-    won_prize = random.choices(prizes, weights=weights, k=1)[0]
+    # Weighted prizes: 0.01 / 0.05 / 0.1 / 0.25 / 0.5 / 0.75 / 1 / 5
+    prizes = [0.01, 0.05, 0.1, 0.25, 0.5, 0.75, 1, 5]
+    weights = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
+    won_prize = round(float(random.choices(prizes, weights=weights, k=1)[0]), 2)
 
     await users_col.update_one(
         {"_id": user_id},
-        {"$inc": {"balance": won_prize, "spins_left": -1}}
+        {"$inc": {"balance": won_prize, "spins_used": 1}}
     )
-    return {"prize": won_prize}
 
+    updated_user = await users_col.find_one({"_id": user_id})
+    new_spin_state = sync_user_spins(updated_user)
+    await users_col.update_one(
+        {"_id": user_id},
+        {"$set": {"spins_left": new_spin_state["spins_left"]}}
+    )
+
+    return {"prize": won_prize, "spins_left": new_spin_state["spins_left"]}
+    
 class WithdrawReq(BaseModel):
     method: str
     amount: float
