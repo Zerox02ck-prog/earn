@@ -288,7 +288,7 @@ async def daily_checkin(authorization: str = Header(...)):
     if user.get("last_checkin") == today_str:
         raise HTTPException(status_code=400, detail="Already claimed today!")
 
-    rewards = [0.30, 0.40, 0.50, 0.80, 1.00, 2.00, 3.00]
+    rewards = [0.01, 0.03, 0.05, 0.08, 0.10, 0.20, 0.30]
     current_streak = user.get("streak", 0)
     reward = rewards[current_streak % 7]
     new_streak = (current_streak % 7) + 1
