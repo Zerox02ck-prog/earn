@@ -7,7 +7,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- AdsGram SDK (ඔයාගේ Block ID එක ලැබුණම uncomment කරන්න) -->
-    <!-- <script src="https://sad.adsgram.ai/js/sad.min.js"></script> -->
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <style>
         body {
             background-color: #f4f5f7;
@@ -323,12 +323,14 @@
         const API_URL = "https://earn-mowv.onrender.com";
         const BOT_USERNAME = "EarnXInstant_bot";
         const tg = window.Telegram.WebApp;
+        const ADSGRAM_BLOCK_ID = "66064";
         tg.expand();
 
         let userData = {};
         let selectedMethod = "USDT TRC20";
         let currentRotation = 0;
         let notifications = [];
+        let adsgramController = null;
 
         async function apiCall(endpoint, body = null) {
             const options = {
@@ -406,12 +408,46 @@
             } catch (e) { tg.showAlert(e.message); }
         }
 
+        function getAdsgramController() {
+            if (!adsgramController && window.Adsgram && typeof window.Adsgram.init === "function") {
+                adsgramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+            }
+            return adsgramController;
+        }
+        
         async function watchAd() {
+            if (!userData) return;
+        
+            if ((userData.ads_watched_today || 0) >= 10) {
+                showToast("Daily ad limit reached (10/10)");
+                return;
+            }
+        
+            const controller = getAdsgramController();
+            if (!controller) {
+                showToast("Ad SDK not ready yet. Please try again.");
+                return;
+            }
+        
             try {
+                await controller.show();
+        
                 const res = await apiCall("/api/ad-reward");
-                tg.showAlert(`Ad completed! +$${res.reward.toFixed(2)}`);
-                loadUser();
-            } catch (e) { tg.showAlert(e.message); }
+        
+                userData.balance = (userData.balance || 0) + res.reward;
+                userData.ads_watched_today = (userData.ads_watched_today || 0) + 1;
+                userData.ads_watched_total = (userData.ads_watched_total || 0) + 1;
+                if (typeof res.spins_left === "number") {
+                    userData.spins_left = res.spins_left;
+                }
+        
+                updateUI();
+                addNotification("Ad Reward", `Earned +$${Number(res.reward).toFixed(2)} for watching an ad.`);
+                showToast(`+$${Number(res.reward).toFixed(2)} added!`);
+            } catch (err) {
+                console.log("Ad closed or failed:", err);
+                showToast("Ad not completed or unavailable right now.");
+            }
         }
 
         async function joinAndVerify(username, url) {
