@@ -391,7 +391,7 @@ async def ad_reward(authorization: str = Header(...)):
                 detail=f"Please wait {remaining}s before claiming another ad reward."
             )
 
-    reward = 0.20
+    reward = 0.01
     await users_col.update_one(
         {"_id": user_id},
         {
