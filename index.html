@@ -65,22 +65,20 @@
 
     <!-- Header -->
     <div class="flex items-center justify-between px-4 pt-4 pb-2">
-        <div class="flex items-center gap-3">
-            <div id="user-avatar" class="w-10 h-10 rounded-full bg-orange-400 text-white font-bold flex items-center justify-center text-sm">U</div>
-            <div>
+        <div class="flex items-center gap-3 min-w-0">
+            <div id="user-avatar" class="w-10 h-10 rounded-full bg-orange-400 text-white font-bold flex items-center justify-center text-sm shrink-0">U</div>
+            <div class="truncate">
                 <p class="text-xs text-gray-500">Welcome back</p>
-                <p id="user-name" class="font-bold text-sm">Loading...</p>
+                <p id="user-name" class="font-bold text-sm truncate">Loading...</p>
             </div>
         </div>
-        <div class="flex gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openNotifications()" class="relative w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">
+                🔔
+                <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+            </button>
             <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
         </div>
-    </div>
-    <div class="flex gap-2">
-        <button type="button" onclick="openNotifications()" class="relative w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">
-            🔔
-            <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
-        </button>
     </div>
     <!-- HOME TAB -->
     <div id="tab-home" class="tab-content active px-4 space-y-4">
