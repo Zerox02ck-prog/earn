@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from telegram import Bot
 from database import users_col, withdrawals_col
+notifications_col = users_col.database["notifications"]
 app = FastAPI()
 
 app.add_middleware(
@@ -30,7 +31,6 @@ MINI_APP_URL = "https://zerox02ck-prog.github.io/earn/"
 SPIN_PRIZES = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 1.00, 5.00]
 # Weights: පොඩි prizes වැඩියෙන් එන්නත්, $5 වගේ ලොකු prize එක අඩුවෙන් එන්නත්
 SPIN_WEIGHTS = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
-notifications_col = users_col.database["notifications"]
 
 def sync_user_spins(user: dict) -> dict:
     """
