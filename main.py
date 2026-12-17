@@ -32,6 +32,7 @@ SPIN_PRIZES = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 1.00, 5.00]
 # Weights: පොඩි prizes වැඩියෙන් එන්නත්, $5 වගේ ලොකු prize එක අඩුවෙන් එන්නත්
 SPIN_WEIGHTS = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
 AD_COOLDOWN_SECONDS = 20
+PROVIDER_DAILY_LIMIT = 10
 
 def sync_user_spins(user: dict) -> dict:
     """
@@ -361,7 +362,7 @@ async def daily_checkin(authorization: str = Header(...)):
     return {"reward": reward, "new_streak": new_streak}
 
 @app.post("/api/ad-reward")
-async def ad_reward(authorization: str = Header(...)):
+async def ad_reward(req: Optional[AdRewardReq] = None, authorization: str = Header(...)):
     tg_user = verify_telegram_data(authorization)
     user_id = int(tg_user["id"])
     user = await users_col.find_one({"_id": user_id})
@@ -369,15 +370,22 @@ async def ad_reward(authorization: str = Header(...)):
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
+    provider = req.provider if req and req.provider else "adsgram"
+    provider_field = "adsgram_watched_today" if provider == "adsgram" else "monetag_watched_today"
+    provider_label = "AdsGram" if provider == "adsgram" else "Monetag"
+
     now = datetime.now(timezone.utc)
     today_str = now.strftime("%Y-%m-%d")
 
-    ads_today = int(user.get("ads_watched_today", 0) or 0)
-    if user.get("last_ad_date") != today_str:
-        ads_today = 0
+    is_new_day = user.get("last_ad_date") != today_str
+    provider_today = 0 if is_new_day else int(user.get(provider_field, 0) or 0)
+    total_today = 0 if is_new_day else int(user.get("ads_watched_today", 0) or 0)
 
-    if ads_today >= 10:
-        raise HTTPException(status_code=400, detail="Daily ad limit reached (10/10)")
+    if provider_today >= PROVIDER_DAILY_LIMIT:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{provider_label} daily limit reached ({PROVIDER_DAILY_LIMIT}/{PROVIDER_DAILY_LIMIT})"
+        )
 
     last_reward_at = user.get("last_ad_reward_at")
     if isinstance(last_reward_at, datetime):
@@ -392,20 +400,34 @@ async def ad_reward(authorization: str = Header(...)):
             )
 
     reward = 0.01
-    await users_col.update_one(
-        {"_id": user_id},
-        {
-            "$inc": {
-                "balance": reward,
-                "ads_watched_today": 1,
-                "ads_watched_total": 1
-            },
-            "$set": {
-                "last_ad_date": today_str,
-                "last_ad_reward_at": now
+    set_fields = {
+        "last_ad_date": today_str,
+        "last_ad_reward_at": now
+    }
+    if is_new_day:
+        set_fields["adsgram_watched_today"] = 1 if provider == "adsgram" else 0
+        set_fields["monetag_watched_today"] = 1 if provider == "monetag" else 0
+        set_fields["ads_watched_today"] = 1
+        await users_col.update_one(
+            {"_id": user_id},
+            {
+                "$inc": {"balance": reward, "ads_watched_total": 1},
+                "$set": set_fields
             }
-        }
-    )
+        )
+    else:
+        await users_col.update_one(
+            {"_id": user_id},
+            {
+                "$inc": {
+                    "balance": reward,
+                    "ads_watched_today": 1,
+                    "ads_watched_total": 1,
+                    provider_field: 1
+                },
+                "$set": set_fields
+            }
+        )
 
     updated_user = await users_col.find_one({"_id": user_id})
     spin_state = sync_user_spins(updated_user)
@@ -417,13 +439,16 @@ async def ad_reward(authorization: str = Header(...)):
     await push_notification(
         user_id,
         "Ad Reward",
-        f"Earned +${reward:.2f} for watching an ad."
+        f"Earned +${reward:.2f} from {provider_label} ad."
     )
 
     return {
         "reward": reward,
-        "spins_left": spin_state["spins_left"],
-        "ads_watched_today": updated_user.get("ads_watched_today", ads_today + 1)
+        "provider": provider,
+        "adsgram_watched_today": updated_user.get("adsgram_watched_today", 0),
+        "monetag_watched_today": updated_user.get("monetag_watched_today", 0),
+        "ads_watched_today": updated_user.get("ads_watched_today", 0),
+        "spins_left": spin_state["spins_left"]
     }
 @app.post("/api/verify-channel")
 async def verify_channel(req: ChannelVerifyReq, authorization: str = Header(...)):
