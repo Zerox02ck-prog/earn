@@ -446,7 +446,8 @@
                 showToast(`+$${Number(res.reward).toFixed(2)} added!`);
             } catch (err) {
                 console.log("Ad closed or failed:", err);
-                showToast("Ad not completed or unavailable right now.");
+                const msg = (err && err.message) ? err.message : "Ad not completed or unavailable right now.";
+                showToast(msg);
             }
         }
 
