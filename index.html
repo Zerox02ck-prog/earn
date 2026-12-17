@@ -6,7 +6,6 @@
     <title>Earnify Mini App</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- AdsGram SDK (ඔයාගේ Block ID එක ලැබුණම uncomment කරන්න) -->
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <script src="https://libtl.com/sdk.js" data-zone="12512863" data-sdk="show_12512863"></script>
     <style>
@@ -64,6 +63,9 @@
 </head>
 <body class="text-gray-900">
 
+    <!-- Toast Banner -->
+    <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg hidden z-[60] max-w-[90%] text-center"></div>
+
     <!-- Header -->
     <div class="flex items-center justify-between px-4 pt-4 pb-2">
         <div class="flex items-center gap-3 min-w-0">
@@ -81,6 +83,7 @@
             <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
         </div>
     </div>
+
     <!-- HOME TAB -->
     <div id="tab-home" class="tab-content active px-4 space-y-4">
         <div class="dark-card text-white rounded-2xl p-5 shadow-lg">
@@ -117,12 +120,12 @@
                 <button type="button" onclick="switchTab('tasks')" class="text-xs text-gray-500">All tasks ›</button>
             </div>
             <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
-                <div class="flex justify-between items-center">
-                    <div>
+                <div class="flex justify-between items-center gap-3">
+                    <div class="min-w-0">
                         <h4 class="font-bold text-sm">Watch Ads (AdsGram)</h4>
-                        <p class="text-xs text-gray-500">Earn $0.01 per ad (<span id="ads-count">0</span>/10)</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Earn $0.01 per ad (<span id="ads-count">0/10</span>)</p>
                     </div>
-                    <button type="button" onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">📺 Watch</button>
+                    <button type="button" onclick="watchProviderAd('adsgram')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">📺 Watch</button>
                 </div>
             </div>
         </div>
@@ -134,120 +137,113 @@
             <h2 class="text-xl font-bold">Tasks</h2>
             <p class="text-xs text-gray-400 mt-1">Complete simple tasks, then claim your rewards.</p>
         </div>
-        
+
         <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
             <!-- AdsGram Card -->
-            <div class="flex justify-between items-center border-b pb-3">
-                <div>
-                    <span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
-                    <p class="font-bold text-sm text-gray-900">Adsgram Ads</p>
-                    <p class="text-xs text-gray-500">
-                        <span id="adsgram-count">0/10</span> COMPLETED • EARN $0.01/AD
+            <div class="flex justify-between items-center gap-3 border-b pb-3.5">
+                <div class="min-w-0">
+                    <span class="inline-block text-[11px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
+                    <p class="font-bold text-sm text-gray-900 mt-1">Adsgram Ads</p>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        <span id="adsgram-count">0/10</span> completed
                     </p>
                 </div>
-                <button type="button" onclick="watchProviderAd('adsgram')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                <button type="button" onclick="watchProviderAd('adsgram')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">
                     Watch
                 </button>
             </div>
 
             <!-- Monetag Card -->
-            <div class="flex justify-between items-center border-b pb-3">
-                <div>
-                    <span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
-                    <p class="font-bold text-sm text-gray-900">Monetag Ads</p>
-                    <p class="text-xs text-gray-500">
-                        <span id="monetag-count">0/10</span> COMPLETED • EARN $0.01/AD
+            <div class="flex justify-between items-center gap-3 border-b pb-3.5">
+                <div class="min-w-0">
+                    <span class="inline-block text-[11px] bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
+                    <p class="font-bold text-sm text-gray-900 mt-1">Monetag Ads</p>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        <span id="monetag-count">0/10</span> completed
                     </p>
                 </div>
-                <button type="button" onclick="watchProviderAd('monetag')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+                <button type="button" onclick="watchProviderAd('monetag')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">
                     Watch
                 </button>
             </div>
-            
-            <div class="flex justify-between items-center">
-                <div>
-                    <span class="text-xs bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$0.10</span>
+
+            <!-- Channel Task -->
+            <div class="flex justify-between items-center gap-3">
+                <div class="min-w-0">
+                    <span class="inline-block text-[11px] bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$0.10</span>
                     <h4 class="font-bold text-sm mt-1">Join Official Channel</h4>
-                    <p class="text-xs text-gray-500">@EarnXInstant</p>
+                    <p class="text-xs text-gray-500 mt-0.5">@EarnXInstant</p>
                 </div>
-                <button type="button" onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Join & Verify</button>            
+                <button type="button" onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0">Join & Verify</button>
             </div>
         </div>
     </div>
 
     <!-- SPIN TAB -->
-<div id="tab-spin" class="tab-content px-4 space-y-4">
-    <div class="dark-card text-white rounded-2xl p-5 flex justify-between items-center">
-        <div>
-            <span class="text-xs bg-white/10 px-2 py-0.5 rounded">Lucky Wheel</span>
-            <h2 class="text-xl font-bold mt-1">Lucky Spin</h2>
-            <p class="text-xs text-gray-400">1 free spin on join • +1 spin per 5 ads or 3 referrals</p>
+    <div id="tab-spin" class="tab-content px-4 space-y-4">
+        <div class="dark-card text-white rounded-2xl p-5 flex justify-between items-center">
+            <div>
+                <span class="text-xs bg-white/10 px-2 py-0.5 rounded">Lucky Wheel</span>
+                <h2 class="text-xl font-bold mt-1">Lucky Spin</h2>
+                <p class="text-xs text-gray-400">1 free spin on join • +1 spin per 5 ads or 3 referrals</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-gray-400">Available Spins</p>
+                <p id="spins-left" class="text-2xl font-extrabold text-emerald-400">0</p>
+            </div>
         </div>
-        <div class="text-right">
-            <p class="text-xs text-gray-400">Available Spins</p>
-            <p id="spins-left" class="text-2xl font-extrabold text-emerald-400">0</p>
-        </div>
-    </div>
 
-    <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
-        <div class="wheel-container my-4">
-            <div class="pointer"></div>
-            <svg id="wheel" viewBox="0 0 260 260" class="w-full h-full rounded-full shadow-md border-4 border-gray-200">
-                <!-- Slice 1: $0.01 (0° - 45°) -->
-                <path d="M130,130 L130,4 A126,126 0 0,1 219.1,40.9 Z" fill="#18181b"/>
-                <text x="162" y="42" fill="#ffffff" font-size="12" font-weight="bold" transform="rotate(22.5, 162, 42)" text-anchor="middle">$0.01</text>
-        
-                <!-- Slice 2: $0.05 (45° - 90°) -->
-                <path d="M130,130 L219.1,40.9 A126,126 0 0,1 256,130 Z" fill="#ffffff"/>
-                <text x="218" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(67.5, 218, 98)" text-anchor="middle">$0.05</text>
-        
-                <!-- Slice 3: $0.10 (90° - 135°) -->
-                <path d="M130,130 L256,130 A126,126 0 0,1 219.1,219.1 Z" fill="#f3f4f6"/>
-                <text x="218" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(112.5, 218, 162)" text-anchor="middle">$0.10</text>
-        
-                <!-- Slice 4: $0.25 (135° - 180°) -->
-                <path d="M130,130 L219.1,219.1 A126,126 0 0,1 130,256 Z" fill="#ffffff"/>
-                <text x="162" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(157.5, 162, 218)" text-anchor="middle">$0.25</text>
-        
-                <!-- Slice 5: $0.50 (180° - 225°) -->
-                <path d="M130,130 L130,256 A126,126 0 0,1 40.9,219.1 Z" fill="#f3f4f6"/>
-                <text x="98" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(202.5, 98, 218)" text-anchor="middle">$0.50</text>
-        
-                <!-- Slice 6: $0.75 (225° - 270°) -->
-                <path d="M130,130 L40.9,219.1 A126,126 0 0,1 4,130 Z" fill="#ffffff"/>
-                <text x="42" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(247.5, 42, 162)" text-anchor="middle">$0.75</text>
-        
-                <!-- Slice 7: $1 (270° - 315°) -->
-                <path d="M130,130 L4,130 A126,126 0 0,1 40.9,40.9 Z" fill="#f3f4f6"/>
-                <text x="42" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(292.5, 42, 98)" text-anchor="middle">$1</text>
-        
-                <!-- Slice 8: $5 (315° - 360°) -->
-                <path d="M130,130 L40.9,40.9 A126,126 0 0,1 130,4 Z" fill="#10b981"/>
-                <text x="98" y="42" fill="#ffffff" font-size="13" font-weight="extrabold" transform="rotate(337.5, 98, 42)" text-anchor="middle">$5</text>
-            </svg>
-            <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
-        </div>
-        <p class="text-xs text-gray-500 mt-4 font-medium">
-            Prizes: $0.01 • $0.05 • $0.10 • $0.25 • $0.50 • $0.75 • $1 • $5
-        </p>
-    </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
+            <div class="wheel-container my-4">
+                <div class="pointer"></div>
+                <svg id="wheel" viewBox="0 0 260 260" class="w-full h-full rounded-full shadow-md border-4 border-gray-200">
+                    <path d="M130,130 L130,4 A126,126 0 0,1 219.1,40.9 Z" fill="#18181b"/>
+                    <text x="162" y="42" fill="#ffffff" font-size="12" font-weight="bold" transform="rotate(22.5, 162, 42)" text-anchor="middle">$0.01</text>
 
-    <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2 text-xs">
-        <h3 class="font-bold text-sm">How to earn more spins</h3>
-        <div class="flex justify-between py-1 border-b">
-            <span class="text-gray-600">🎁 Welcome Bonus (First Join)</span>
-            <span class="font-bold text-emerald-600">1 Free Spin</span>
+                    <path d="M130,130 L219.1,40.9 A126,126 0 0,1 256,130 Z" fill="#ffffff"/>
+                    <text x="218" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(67.5, 218, 98)" text-anchor="middle">$0.05</text>
+
+                    <path d="M130,130 L256,130 A126,126 0 0,1 219.1,219.1 Z" fill="#f3f4f6"/>
+                    <text x="218" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(112.5, 218, 162)" text-anchor="middle">$0.10</text>
+
+                    <path d="M130,130 L219.1,219.1 A126,126 0 0,1 130,256 Z" fill="#ffffff"/>
+                    <text x="162" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(157.5, 162, 218)" text-anchor="middle">$0.25</text>
+
+                    <path d="M130,130 L130,256 A126,126 0 0,1 40.9,219.1 Z" fill="#f3f4f6"/>
+                    <text x="98" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(202.5, 98, 218)" text-anchor="middle">$0.50</text>
+
+                    <path d="M130,130 L40.9,219.1 A126,126 0 0,1 4,130 Z" fill="#ffffff"/>
+                    <text x="42" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(247.5, 42, 162)" text-anchor="middle">$0.75</text>
+
+                    <path d="M130,130 L4,130 A126,126 0 0,1 40.9,40.9 Z" fill="#f3f4f6"/>
+                    <text x="42" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(292.5, 42, 98)" text-anchor="middle">$1</text>
+
+                    <path d="M130,130 L40.9,40.9 A126,126 0 0,1 130,4 Z" fill="#10b981"/>
+                    <text x="98" y="42" fill="#ffffff" font-size="13" font-weight="extrabold" transform="rotate(337.5, 98, 42)" text-anchor="middle">$5</text>
+                </svg>
+                <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
+            </div>
+            <p class="text-xs text-gray-500 mt-4 font-medium">
+                Prizes: $0.01 • $0.05 • $0.10 • $0.25 • $0.50 • $0.75 • $1 • $5
+            </p>
         </div>
-        <div class="flex justify-between py-1 border-b">
-            <span class="text-gray-600">📺 Watch Ads (Every 5 ads)</span>
-            <span id="ads-spin-progress" class="font-bold">0/5 ads → +1 Spin</span>
-        </div>
-        <div class="flex justify-between py-1">
-            <span class="text-gray-600">👥 Invite Friends (Every 3 referrals)</span>
-            <span id="refs-spin-progress" class="font-bold">0/3 refs → +1 Spin</span>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2 text-xs">
+            <h3 class="font-bold text-sm">How to earn more spins</h3>
+            <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">🎁 Welcome Bonus (First Join)</span>
+                <span class="font-bold text-emerald-600">1 Free Spin</span>
+            </div>
+            <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">📺 Watch Ads (Every 5 ads)</span>
+                <span id="ads-spin-progress" class="font-bold">0/5 ads → +1 Spin</span>
+            </div>
+            <div class="flex justify-between py-1">
+                <span class="text-gray-600">👥 Invite Friends (Every 3 referrals)</span>
+                <span id="refs-spin-progress" class="font-bold">0/3 refs → +1 Spin</span>
+            </div>
         </div>
     </div>
-</div>
 
     <!-- FRIENDS TAB -->
     <div id="tab-friends" class="tab-content px-4 space-y-4">
@@ -323,6 +319,7 @@
         <button id="nav-friends" type="button" onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>👥</span>Friends</button>
         <button id="nav-wallet" type="button" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>💳</span>Wallet</button>
     </div>
+
     <!-- Notifications Modal -->
     <div id="notif-modal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50" onclick="closeNotifications(event)">
         <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 max-h-[75vh] overflow-y-auto" onclick="event.stopPropagation()">
@@ -344,7 +341,7 @@
         const BOT_USERNAME = "EarnXInstant_bot";
         const tg = window.Telegram.WebApp;
         const ADSGRAM_BLOCK_ID = "66064";
-        const MONETAG_ZONE_ID = "12512863"; // ඔයාගේ Monetag Zone ID එක
+        const MONETAG_ZONE_ID = "12512863";
         const PROVIDER_AD_LIMIT = 10;
         tg.expand();
 
@@ -353,6 +350,18 @@
         let currentRotation = 0;
         let notifications = [];
         let adsgramController = null;
+        let toastTimer = null;
+
+        function showToast(msg) {
+            const el = document.getElementById("toast-banner");
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove("hidden");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add("hidden");
+            }, 2600);
+        }
 
         async function apiCall(endpoint, body = null) {
             const options = {
@@ -392,22 +401,26 @@
             document.getElementById("total-withdrawn").innerText = `$${(userData.total_withdrawn || 0).toFixed(2)}`;
             document.getElementById("pending-balance").innerText = `$${(userData.pending_withdrawal || 0).toFixed(2)}`;
 
+            const adsgramCount = userData.adsgram_watched_today || 0;
+            const monetagCount = userData.monetag_watched_today || 0;
+
             document.getElementById("streak-count").innerText = userData.streak || 0;
-            document.getElementById("ads-count").innerText = userData.ads_watched_today || 0;
-            document.getElementById("ads-count-2").innerText = userData.ads_watched_today || 0;
+            document.getElementById("ads-count").innerText = `${adsgramCount}/${PROVIDER_AD_LIMIT}`;
+            const adsgramEl = document.getElementById("adsgram-count");
+            const monetagEl = document.getElementById("monetag-count");
+            if (adsgramEl) adsgramEl.textContent = `${adsgramCount}/${PROVIDER_AD_LIMIT}`;
+            if (monetagEl) monetagEl.textContent = `${monetagCount}/${PROVIDER_AD_LIMIT}`;
+
             const spinsLeft = userData.spins_left ?? 0;
             document.getElementById("spins-left").innerText = `${spinsLeft}`;
-            
+
             const adsTotal = userData.ads_watched_total ?? (userData.ads_watched_today || 0);
             const refsTotal = userData.ref_count || 0;
             const adsProgEl = document.getElementById("ads-spin-progress");
             const refsProgEl = document.getElementById("refs-spin-progress");
-            const adsgramEl = document.getElementById("adsgram-count");
-            const monetagEl = document.getElementById("monetag-count");
-            if (adsgramEl) adsgramEl.textContent = `${userData.adsgram_watched_today || 0}/${PROVIDER_AD_LIMIT}`;
-            if (monetagEl) monetagEl.textContent = `${userData.monetag_watched_today || 0}/${PROVIDER_AD_LIMIT}`;
             if (adsProgEl) adsProgEl.innerText = `${adsTotal % 5}/5 ads → +1 Spin`;
             if (refsProgEl) refsProgEl.innerText = `${refsTotal % 3}/3 refs → +1 Spin`;
+
             document.getElementById("ref-link").value = `https://t.me/${BOT_USERNAME}/app?startapp=${userData._id}`;
             document.getElementById("ref-count").innerText = userData.ref_count || 0;
             document.getElementById("ref-earned").innerText = `$${(userData.ref_earned || 0).toFixed(2)}`;
@@ -440,20 +453,20 @@
             }
             return adsgramController;
         }
-        
+
         async function watchProviderAd(provider) {
             if (!userData) return;
-        
+
             const isAdsgram = provider === "adsgram";
             const currentCount = isAdsgram
                 ? (userData.adsgram_watched_today || 0)
                 : (userData.monetag_watched_today || 0);
-        
+
             if (currentCount >= PROVIDER_AD_LIMIT) {
                 showToast(`${isAdsgram ? "AdsGram" : "Monetag"} limit reached (${PROVIDER_AD_LIMIT}/${PROVIDER_AD_LIMIT})`);
                 return;
             }
-        
+
             try {
                 if (isAdsgram) {
                     const controller = getAdsgramController();
@@ -470,9 +483,9 @@
                     }
                     await monetagFn();
                 }
-        
+
                 const res = await apiCall("/api/ad-reward", { provider });
-        
+
                 userData.balance = (userData.balance || 0) + res.reward;
                 userData.adsgram_watched_today = res.adsgram_watched_today ?? userData.adsgram_watched_today;
                 userData.monetag_watched_today = res.monetag_watched_today ?? userData.monetag_watched_today;
@@ -481,7 +494,7 @@
                 if (typeof res.spins_left === "number") {
                     userData.spins_left = res.spins_left;
                 }
-        
+
                 updateUI();
                 addNotification("Ad Reward", `Earned +$${Number(res.reward).toFixed(2)} from ${isAdsgram ? "AdsGram" : "Monetag"}.`);
                 showToast(`+$${Number(res.reward).toFixed(2)} added!`);
@@ -581,14 +594,15 @@
             if (activeNav) activeNav.classList.add("text-white");
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
-        
 
         async function fetchNotifications(markRead = false) {
             try {
                 const res = await apiCall("/api/notifications");
-                notifications = Array.isArray(res.notifications) ? res.notifications : [];
-                if (markRead) {
-                    notifications = notifications.map(n => ({ ...n, unread: false }));
+                if (Array.isArray(res.notifications)) {
+                    notifications = res.notifications;
+                    if (markRead) {
+                        notifications = notifications.map(n => ({ ...n, unread: false }));
+                    }
                 }
                 renderNotifications();
             } catch (e) {
@@ -596,7 +610,7 @@
                 renderNotifications();
             }
         }
-        
+
         function addNotification(title, message) {
             notifications.unshift({
                 id: Date.now(),
@@ -608,20 +622,20 @@
             notifications = notifications.slice(0, 20);
             renderNotifications();
         }
-        
+
         function renderNotifications() {
             const listEl = document.getElementById("notif-list");
             const dotEl = document.getElementById("notif-dot");
             if (!listEl || !dotEl) return;
-        
+
             const hasUnread = notifications.some(n => n.unread);
             dotEl.classList.toggle("hidden", !hasUnread);
-        
+
             if (notifications.length === 0) {
                 listEl.innerHTML = `<p class="text-gray-400 text-center py-6">No notifications yet.</p>`;
                 return;
             }
-        
+
             listEl.innerHTML = notifications.map(n => `
                 <div class="p-3 rounded-xl border ${n.unread ? 'bg-emerald-50/60 border-emerald-200' : 'bg-gray-50 border-gray-100'}">
                     <div class="flex justify-between items-start gap-2">
@@ -632,7 +646,7 @@
                 </div>
             `).join("");
         }
-        
+
         async function openNotifications() {
             const modal = document.getElementById("notif-modal");
             if (!modal) return;
@@ -640,7 +654,7 @@
             modal.classList.add("flex");
             await fetchNotifications(true);
         }
-        
+
         function closeNotifications(event) {
             if (event && event.target !== event.currentTarget) return;
             const modal = document.getElementById("notif-modal");
@@ -648,7 +662,7 @@
             modal.classList.add("hidden");
             modal.classList.remove("flex");
         }
-        
+
         async function clearNotifications() {
             notifications = [];
             renderNotifications();
@@ -658,6 +672,7 @@
                 console.error("Clear notifications error:", e);
             }
         }
+
         loadUser();
     </script>
 </body>
