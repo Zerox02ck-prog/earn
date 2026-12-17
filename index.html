@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- AdsGram SDK (ඔයාගේ Block ID එක ලැබුණම uncomment කරන්න) -->
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+    <script src="https://libtl.com/sdk.js" data-zone="12512863" data-sdk="show_12512863"></script>
     <style>
         body {
             background-color: #f4f5f7;
@@ -119,7 +120,7 @@
                 <div class="flex justify-between items-center">
                     <div>
                         <h4 class="font-bold text-sm">Watch Ads (AdsGram)</h4>
-                        <p class="text-xs text-gray-500">Earn $0.20 per ad (<span id="ads-count">0</span>/10)</p>
+                        <p class="text-xs text-gray-500">Earn $0.01 per ad (<span id="ads-count">0</span>/10)</p>
                     </div>
                     <button type="button" onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl">📺 Watch</button>
                 </div>
@@ -133,8 +134,9 @@
             <h2 class="text-xl font-bold">Tasks</h2>
             <p class="text-xs text-gray-400 mt-1">Complete simple tasks, then claim your rewards.</p>
         </div>
-
+        
         <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
+            <!-- AdsGram Card -->
             <div class="flex justify-between items-center border-b pb-3">
                 <div>
                     <span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
@@ -144,11 +146,24 @@
                 <button type="button" onclick="watchAd()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Watch</button>
             </div>
 
+            <!-- Monetag Card -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between mt-3">
+                <div>
+                    <p class="font-bold text-sm text-gray-900">Monetag Ads</p>
+                    <p class="text-xs text-gray-500">
+                        <span id="monetag-count">0/10</span> COMPLETED • EARN $0.01/AD
+                    </p>
+                </div>
+                <button type="button" onclick="watchProviderAd('monetag')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+                    Watch
+                </button>
+            </div>
+            
             <div class="flex justify-between items-center">
                 <div>
                     <span class="text-xs bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$0.10</span>
                     <h4 class="font-bold text-sm mt-1">Join Official Channel</h4>
-                    <p class="text-xs text-gray-500">@YourChannelUsername</p>
+                    <p class="text-xs text-gray-500">@EarnXInstant</p>
                 </div>
                 <button type="button" onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Join & Verify</button>
             </div>
@@ -324,6 +339,8 @@
         const BOT_USERNAME = "EarnXInstant_bot";
         const tg = window.Telegram.WebApp;
         const ADSGRAM_BLOCK_ID = "66064";
+        const MONETAG_ZONE_ID = "12512863"; // ඔයාගේ Monetag Zone ID එක
+        const PROVIDER_AD_LIMIT = 10;
         tg.expand();
 
         let userData = {};
@@ -380,6 +397,10 @@
             const refsTotal = userData.ref_count || 0;
             const adsProgEl = document.getElementById("ads-spin-progress");
             const refsProgEl = document.getElementById("refs-spin-progress");
+            const adsgramEl = document.getElementById("adsgram-count");
+            const monetagEl = document.getElementById("monetag-count");
+            if (adsgramEl) adsgramEl.textContent = `${userData.adsgram_watched_today || 0}/${PROVIDER_AD_LIMIT}`;
+            if (monetagEl) monetagEl.textContent = `${userData.monetag_watched_today || 0}/${PROVIDER_AD_LIMIT}`;
             if (adsProgEl) adsProgEl.innerText = `${adsTotal % 5}/5 ads → +1 Spin`;
             if (refsProgEl) refsProgEl.innerText = `${refsTotal % 3}/3 refs → +1 Spin`;
             document.getElementById("ref-link").value = `https://t.me/${BOT_USERNAME}/app?startapp=${userData._id}`;
@@ -415,39 +436,53 @@
             return adsgramController;
         }
         
-        async function watchAd() {
+        async function watchProviderAd(provider) {
             if (!userData) return;
         
-            if ((userData.ads_watched_today || 0) >= 10) {
-                showToast("Daily ad limit reached (10/10)");
-                return;
-            }
+            const isAdsgram = provider === "adsgram";
+            const currentCount = isAdsgram
+                ? (userData.adsgram_watched_today || 0)
+                : (userData.monetag_watched_today || 0);
         
-            const controller = getAdsgramController();
-            if (!controller) {
-                showToast("Ad SDK not ready yet. Please try again.");
+            if (currentCount >= PROVIDER_AD_LIMIT) {
+                showToast(`${isAdsgram ? "AdsGram" : "Monetag"} limit reached (${PROVIDER_AD_LIMIT}/${PROVIDER_AD_LIMIT})`);
                 return;
             }
         
             try {
-                await controller.show();
+                if (isAdsgram) {
+                    const controller = getAdsgramController();
+                    if (!controller) {
+                        showToast("AdsGram SDK not ready.");
+                        return;
+                    }
+                    await controller.show();
+                } else {
+                    const monetagFn = window[`show_${MONETAG_ZONE_ID}`];
+                    if (typeof monetagFn !== "function") {
+                        showToast("Monetag SDK not ready.");
+                        return;
+                    }
+                    await monetagFn();
+                }
         
-                const res = await apiCall("/api/ad-reward");
+                const res = await apiCall("/api/ad-reward", { provider });
         
                 userData.balance = (userData.balance || 0) + res.reward;
-                userData.ads_watched_today = (userData.ads_watched_today || 0) + 1;
+                userData.adsgram_watched_today = res.adsgram_watched_today ?? userData.adsgram_watched_today;
+                userData.monetag_watched_today = res.monetag_watched_today ?? userData.monetag_watched_today;
+                userData.ads_watched_today = res.ads_watched_today ?? ((userData.ads_watched_today || 0) + 1);
                 userData.ads_watched_total = (userData.ads_watched_total || 0) + 1;
                 if (typeof res.spins_left === "number") {
                     userData.spins_left = res.spins_left;
                 }
         
                 updateUI();
-                addNotification("Ad Reward", `Earned +$${Number(res.reward).toFixed(2)} for watching an ad.`);
+                addNotification("Ad Reward", `Earned +$${Number(res.reward).toFixed(2)} from ${isAdsgram ? "AdsGram" : "Monetag"}.`);
                 showToast(`+$${Number(res.reward).toFixed(2)} added!`);
             } catch (err) {
-                console.log("Ad closed or failed:", err);
-                const msg = (err && err.message) ? err.message : "Ad not completed or unavailable right now.";
-                showToast(msg);
+                console.log("Ad error:", err);
+                showToast((err && err.message) ? err.message : "Ad not completed or unavailable.");
             }
         }
 
