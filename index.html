@@ -349,6 +349,7 @@
             try {
                 userData = await apiCall("/api/init");
                 updateUI();
+                await fetchNotifications(false);
             } catch (e) {
                 console.error(e);
             }
@@ -502,6 +503,22 @@
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
         
+        let notifications = [];
+
+        async function fetchNotifications(markRead = false) {
+            try {
+                const res = await apiCall("/api/notifications");
+                notifications = Array.isArray(res.notifications) ? res.notifications : [];
+                if (markRead) {
+                    notifications = notifications.map(n => ({ ...n, unread: false }));
+                }
+                renderNotifications();
+            } catch (e) {
+                console.error("Notification fetch error:", e);
+                renderNotifications();
+            }
+        }
+        
         function addNotification(title, message) {
             notifications.unshift({
                 id: Date.now(),
@@ -511,7 +528,6 @@
                 unread: true
             });
             notifications = notifications.slice(0, 20);
-            localStorage.setItem("earn_notifications", JSON.stringify(notifications));
             renderNotifications();
         }
         
@@ -532,35 +548,38 @@
                 <div class="p-3 rounded-xl border ${n.unread ? 'bg-emerald-50/60 border-emerald-200' : 'bg-gray-50 border-gray-100'}">
                     <div class="flex justify-between items-start gap-2">
                         <p class="font-bold text-gray-900">${n.title}</p>
-                        <span class="text-[10px] text-gray-400 shrink-0">${n.time}</span>
+                        <span class="text-[10px] text-gray-400 shrink-0">${n.time || ""}</span>
                     </div>
                     <p class="text-gray-600 mt-1">${n.message}</p>
                 </div>
             `).join("");
         }
         
-        function openNotifications() {
-            notifications = notifications.map(n => ({ ...n, unread: false }));
-            localStorage.setItem("earn_notifications", JSON.stringify(notifications));
-            renderNotifications();
+        async function openNotifications() {
             const modal = document.getElementById("notif-modal");
+            if (!modal) return;
             modal.classList.remove("hidden");
             modal.classList.add("flex");
+            await fetchNotifications(true);
         }
         
         function closeNotifications(event) {
             if (event && event.target !== event.currentTarget) return;
             const modal = document.getElementById("notif-modal");
+            if (!modal) return;
             modal.classList.add("hidden");
             modal.classList.remove("flex");
         }
         
-        function clearNotifications() {
+        async function clearNotifications() {
             notifications = [];
-            localStorage.setItem("earn_notifications", "[]");
             renderNotifications();
+            try {
+                await apiCall("/api/notifications/clear");
+            } catch (e) {
+                console.error("Clear notifications error:", e);
+            }
         }
-
         loadUser();
     </script>
 </body>
