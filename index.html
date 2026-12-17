@@ -328,7 +328,7 @@
         let userData = {};
         let selectedMethod = "USDT TRC20";
         let currentRotation = 0;
-        let notifications = JSON.parse(localStorage.getItem("earn_notifications") || "[]");
+        let notifications = [];
 
         async function apiCall(endpoint, body = null) {
             const options = {
@@ -503,7 +503,6 @@
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
         
-        let notifications = [];
 
         async function fetchNotifications(markRead = false) {
             try {
