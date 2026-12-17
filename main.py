@@ -4,6 +4,7 @@ import json
 import random
 import asyncio
 from bson import ObjectId
+from bson.errors import InvalidId
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 from datetime import datetime, timezone, timedelta
@@ -29,6 +30,7 @@ MINI_APP_URL = "https://zerox02ck-prog.github.io/earn/"
 SPIN_PRIZES = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 1.00, 5.00]
 # Weights: පොඩි prizes වැඩියෙන් එන්නත්, $5 වගේ ලොකු prize එක අඩුවෙන් එන්නත්
 SPIN_WEIGHTS = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
+notifications_col = users_col.database["notifications"]
 
 def sync_user_spins(user: dict) -> dict:
     """
@@ -238,6 +240,11 @@ async def init_user(authorization: str = Header(...)):
                     {"_id": ref_id},
                     {"$inc": {"balance": 0.05, "ref_count": 1, "ref_earned": 0.05}}
                 )
+                await push_notification(
+                    ref_id,
+                    "New Referral",
+                    f"{first_name} joined using your link! +$0.05"
+                )
 
         user = {
             "_id": user_id,
@@ -258,6 +265,7 @@ async def init_user(authorization: str = Header(...)):
             "pending_withdrawal": 0.00
         }
         await users_col.insert_one(user)
+       
     else:
         updates = {}
         if user.get("last_ad_date") != today_str:
@@ -276,6 +284,44 @@ async def init_user(authorization: str = Header(...)):
         user.update(updates)
 
     return user
+
+# database.py එකේ db export වෙනවා නම්:
+# from database import db, users_col, withdrawals_col
+# notifications_col = db["notifications"]
+
+async def push_notification(user_id: int, title: str, message: str):
+    await notifications_col.insert_one({
+        "user_id": int(user_id),
+        "title": title,
+        "message": message,
+        "created_at": datetime.now(timezone.utc),
+        "read": False
+    })
+
+
+@app.post("/api/notifications")
+async def get_notifications(authorization: str = Header(...)):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+
+    cursor = notifications_col.find({"user_id": user_id}).sort("created_at", -1).limit(20)
+    items = []
+    async for doc in cursor:
+        created = doc.get("created_at")
+        time_str = created.strftime("%H:%M") if created else ""
+        items.append({
+            "id": str(doc["_id"]),
+            "title": doc.get("title", "Update"),
+            "message": doc.get("message", ""),
+            "time": time_str,
+            "unread": not bool(doc.get("read", False))
+        })
+
+    await notifications_col.update_many(
+        {"user_id": user_id, "read": False},
+        {"$set": {"read": True}}
+    )
+    return {"notifications": items}
 
 @app.post("/api/checkin")
 async def daily_checkin(authorization: str = Header(...)):
@@ -301,6 +347,8 @@ async def daily_checkin(authorization: str = Header(...)):
             "$set": {"streak": new_streak, "last_checkin": today_str}
         }
     )
+    await push_notification(user_id, "Daily Check-in", f"Claimed +${reward:.2f} streak bonus!")
+    
     return {"reward": reward, "new_streak": new_streak}
 
 @app.post("/api/ad-reward")
@@ -320,6 +368,8 @@ async def ad_reward(authorization: str = Header(...)):
     updated_user = await users_col.find_one({"_id": user_id})
     spin_state = sync_user_spins(updated_user)
     await users_col.update_one({"_id": user_id}, {"$set": {"spins_left": spin_state["spins_left"]}})
+    await push_notification(user_id, "Ad Reward", f"Earned +${reward:.2f} for watching an ad.")
+    
     return {"reward": reward, "spins_left": spin_state["spins_left"]}
 
 class ChannelVerifyReq(BaseModel):
@@ -380,7 +430,8 @@ async def lucky_spin(authorization: str = Header(...)):
         {"_id": user_id},
         {"$set": {"spins_left": new_spin_state["spins_left"]}}
     )
-
+    await push_notification(user_id, "Lucky Spin", f"You won ${won_prize:.2f} on the wheel!")
+    
     return {"prize": won_prize, "spins_left": new_spin_state["spins_left"]}
     
 class WithdrawReq(BaseModel):
@@ -414,7 +465,7 @@ async def request_withdraw(req: WithdrawReq, authorization: str = Header(...)):
         "created_at": datetime.now(timezone.utc)
     })
     wid = str(res.inserted_id)
-
+    await push_notification(user_id, "Withdrawal Requested", f"${req.amount:.2f} via {req.method} is pending.")
     # Admin ට Inline Buttons එක්ක Withdrawal Request එක යවනවා
     keyboard = InlineKeyboardMarkup([
         [
@@ -439,7 +490,7 @@ async def request_withdraw(req: WithdrawReq, authorization: str = Header(...)):
         )
     except Exception as e:
         print("Admin notify error:", e)
-
+        
     return {"status": "submitted"}
 
 async def handle_withdrawal_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -499,6 +550,7 @@ async def handle_withdrawal_buttons(update: Update, context: ContextTypes.DEFAUL
                 query.message.text + "\n\n✅ **APPROVED & MARKED SENT**",
                 parse_mode="Markdown"
             )
+            await push_notification(user_id, "Withdrawal Approved", f"${amount:.2f} via {method} has been sent.")
             try:
                 await context.bot.send_message(
                     chat_id=user_id,
@@ -532,6 +584,7 @@ async def handle_withdrawal_buttons(update: Update, context: ContextTypes.DEFAUL
                 query.message.text + "\n\n❌ **REJECTED & REFUNDED**",
                 parse_mode="Markdown"
             )
+            await push_notification(user_id, "Withdrawal Rejected", f"${amount:.2f} has been refunded to your balance.")
             try:
                 await context.bot.send_message(
                     chat_id=user_id,
