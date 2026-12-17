@@ -323,6 +323,14 @@ async def get_notifications(authorization: str = Header(...)):
     )
     return {"notifications": items}
 
+@app.post("/api/notifications/clear")
+async def clear_notifications(authorization: str = Header(...)):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+
+    result = await notifications_col.delete_many({"user_id": user_id})
+    return {"status": "cleared", "deleted_count": result.deleted_count}
+
 @app.post("/api/checkin")
 async def daily_checkin(authorization: str = Header(...)):
     tg_user = verify_telegram_data(authorization)
