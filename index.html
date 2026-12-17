@@ -76,7 +76,13 @@
             <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
         </div>
     </div>
-
+    <div class="flex gap-2">
+        <button type="button" onclick="openNotifications()" class="relative w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">
+            🔔
+            <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+        </button>
+        <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
+    </div>
     <!-- HOME TAB -->
     <div id="tab-home" class="tab-content active px-4 space-y-4">
         <div class="dark-card text-white rounded-2xl p-5 shadow-lg">
@@ -300,6 +306,21 @@
         <button id="nav-friends" type="button" onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>👥</span>Friends</button>
         <button id="nav-wallet" type="button" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>💳</span>Wallet</button>
     </div>
+    <!-- Notifications Modal -->
+    <div id="notif-modal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50" onclick="closeNotifications(event)">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 max-h-[75vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 class="font-bold text-base">Notifications</h3>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="clearNotifications()" class="text-xs text-red-500 font-semibold">Clear</button>
+                    <button type="button" onclick="closeNotifications()" class="text-gray-500 text-lg font-bold">✕</button>
+                </div>
+            </div>
+            <div id="notif-list" class="space-y-2.5 text-xs">
+                <p class="text-gray-400 text-center py-6">No notifications yet.</p>
+            </div>
+        </div>
+    </div>
 
     <script>
         const API_URL = "https://earn-mowv.onrender.com";
@@ -310,6 +331,7 @@
         let userData = {};
         let selectedMethod = "USDT TRC20";
         let currentRotation = 0;
+        let notifications = JSON.parse(localStorage.getItem("earn_notifications") || "[]");
 
         async function apiCall(endpoint, body = null) {
             const options = {
@@ -481,6 +503,65 @@
             const activeNav = document.getElementById(`nav-${tab}`);
             if (activeNav) activeNav.classList.add("text-white");
             window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        
+        function addNotification(title, message) {
+            notifications.unshift({
+                id: Date.now(),
+                title,
+                message,
+                time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                unread: true
+            });
+            notifications = notifications.slice(0, 20);
+            localStorage.setItem("earn_notifications", JSON.stringify(notifications));
+            renderNotifications();
+        }
+        
+        function renderNotifications() {
+            const listEl = document.getElementById("notif-list");
+            const dotEl = document.getElementById("notif-dot");
+            if (!listEl || !dotEl) return;
+        
+            const hasUnread = notifications.some(n => n.unread);
+            dotEl.classList.toggle("hidden", !hasUnread);
+        
+            if (notifications.length === 0) {
+                listEl.innerHTML = `<p class="text-gray-400 text-center py-6">No notifications yet.</p>`;
+                return;
+            }
+        
+            listEl.innerHTML = notifications.map(n => `
+                <div class="p-3 rounded-xl border ${n.unread ? 'bg-emerald-50/60 border-emerald-200' : 'bg-gray-50 border-gray-100'}">
+                    <div class="flex justify-between items-start gap-2">
+                        <p class="font-bold text-gray-900">${n.title}</p>
+                        <span class="text-[10px] text-gray-400 shrink-0">${n.time}</span>
+                    </div>
+                    <p class="text-gray-600 mt-1">${n.message}</p>
+                </div>
+            `).join("");
+        }
+        
+        function openNotifications() {
+            notifications = notifications.map(n => ({ ...n, unread: false }));
+            localStorage.setItem("earn_notifications", JSON.stringify(notifications));
+            renderNotifications();
+            const modal = document.getElementById("notif-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+        
+        function closeNotifications(event) {
+            if (event && event.target !== event.currentTarget) return;
+            const modal = document.getElementById("notif-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+        
+        function clearNotifications() {
+            notifications = [];
+            localStorage.setItem("earn_notifications", "[]");
+            renderNotifications();
         }
 
         loadUser();
