@@ -31,6 +31,7 @@ MINI_APP_URL = "https://zerox02ck-prog.github.io/earn/"
 SPIN_PRIZES = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 1.00, 5.00]
 # Weights: පොඩි prizes වැඩියෙන් එන්නත්, $5 වගේ ලොකු prize එක අඩුවෙන් එන්නත්
 SPIN_WEIGHTS = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
+AD_COOLDOWN_SECONDS = 20
 
 def sync_user_spins(user: dict) -> dict:
     """
@@ -362,27 +363,68 @@ async def daily_checkin(authorization: str = Header(...)):
 @app.post("/api/ad-reward")
 async def ad_reward(authorization: str = Header(...)):
     tg_user = verify_telegram_data(authorization)
-    user_id = tg_user["id"]
+    user_id = int(tg_user["id"])
     user = await users_col.find_one({"_id": user_id})
 
-    if user.get("ads_watched_today", 0) >= 10:
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    now = datetime.now(timezone.utc)
+    today_str = now.strftime("%Y-%m-%d")
+
+    ads_today = int(user.get("ads_watched_today", 0) or 0)
+    if user.get("last_ad_date") != today_str:
+        ads_today = 0
+
+    if ads_today >= 10:
         raise HTTPException(status_code=400, detail="Daily ad limit reached (10/10)")
+
+    last_reward_at = user.get("last_ad_reward_at")
+    if isinstance(last_reward_at, datetime):
+        if last_reward_at.tzinfo is None:
+            last_reward_at = last_reward_at.replace(tzinfo=timezone.utc)
+        elapsed = (now - last_reward_at).total_seconds()
+        if elapsed < AD_COOLDOWN_SECONDS:
+            remaining = int(AD_COOLDOWN_SECONDS - elapsed) + 1
+            raise HTTPException(
+                status_code=429,
+                detail=f"Please wait {remaining}s before claiming another ad reward."
+            )
 
     reward = 0.20
     await users_col.update_one(
         {"_id": user_id},
-        {"$inc": {"balance": reward, "ads_watched_today": 1, "ads_watched_total": 1}}
+        {
+            "$inc": {
+                "balance": reward,
+                "ads_watched_today": 1,
+                "ads_watched_total": 1
+            },
+            "$set": {
+                "last_ad_date": today_str,
+                "last_ad_reward_at": now
+            }
+        }
     )
+
     updated_user = await users_col.find_one({"_id": user_id})
     spin_state = sync_user_spins(updated_user)
-    await users_col.update_one({"_id": user_id}, {"$set": {"spins_left": spin_state["spins_left"]}})
-    await push_notification(user_id, "Ad Reward", f"Earned +${reward:.2f} for watching an ad.")
-    
-    return {"reward": reward, "spins_left": spin_state["spins_left"]}
+    await users_col.update_one(
+        {"_id": user_id},
+        {"$set": {"spins_left": spin_state["spins_left"]}}
+    )
 
-class ChannelVerifyReq(BaseModel):
-    channel_username: str
+    await push_notification(
+        user_id,
+        "Ad Reward",
+        f"Earned +${reward:.2f} for watching an ad."
+    )
 
+    return {
+        "reward": reward,
+        "spins_left": spin_state["spins_left"],
+        "ads_watched_today": updated_user.get("ads_watched_today", ads_today + 1)
+    }
 @app.post("/api/verify-channel")
 async def verify_channel(req: ChannelVerifyReq, authorization: str = Header(...)):
     tg_user = verify_telegram_data(authorization)
