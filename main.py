@@ -4,6 +4,7 @@ import json
 import random
 import asyncio
 from typing import Optional
+from typing import Literal
 from bson import ObjectId
 from bson.errors import InvalidId
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo, Bot
@@ -16,6 +17,8 @@ from pydantic import BaseModel
 from database import users_col, withdrawals_col
 
 notifications_col = users_col.database["notifications"]
+tasks_col = users_col.database["tasks"]
+task_claims_col = users_col.database["task_claims"]
 
 app = FastAPI()
 
@@ -34,7 +37,7 @@ SPIN_PRIZES = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 1.00, 5.00]
 SPIN_WEIGHTS = [30, 25, 20, 12, 7, 4, 1.5, 0.5]
 AD_COOLDOWN_SECONDS = 20
 PROVIDER_DAILY_LIMIT = 10
-
+TaskType = Literal["telegram_join", "facebook_follow", "youtube_subscribe", "custom_link"]
 
 class AdRewardReq(BaseModel):
     provider: Optional[str] = "adsgram"
@@ -56,6 +59,17 @@ class BalanceAdjustReq(BaseModel):
 
 class BroadcastReq(BaseModel):
     message: str
+class TaskCreateReq(BaseModel):
+    title: str
+    task_type: TaskType
+    url: str
+    reward: float = 0.10
+    channel_username: Optional[str] = None  # telegram_join සඳහා (උදා: @EarnXInstant)
+    wait_seconds: int = 5
+
+class TaskClaimReq(BaseModel):
+    task_id: str
+
 
 def sync_user_spins(user: dict) -> dict:
     """
@@ -792,3 +806,99 @@ async def admin_broadcast(authorization: str = Header(...), req: BroadcastReq = 
         except Exception:
             failed += 1
     return {"sent": sent, "failed": failed}
+
+@app.post("/api/tasks")
+async def list_tasks(authorization: str = Header(...)):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+
+    claimed_ids = set()
+    async for c in task_claims_col.find({"user_id": user_id}, {"task_id": 1}):
+        claimed_ids.add(str(c["task_id"]))
+
+    items = []
+    async for t in tasks_col.find({"active": True}).sort("created_at", -1):
+        tid = str(t["_id"])
+        items.append({
+            "id": tid,
+            "title": t.get("title", ""),
+            "task_type": t.get("task_type", "custom_link"),
+            "url": t.get("url", ""),
+            "reward": float(t.get("reward", 0)),
+            "channel_username": t.get("channel_username"),
+            "wait_seconds": int(t.get("wait_seconds", 5)),
+            "claimed": tid in claimed_ids,
+        })
+    return {"tasks": items}
+
+@app.post("/api/admin/tasks/create")
+async def admin_create_task(authorization: str = Header(...), req: TaskCreateReq = ...):
+    verify_admin(authorization)
+    if req.reward <= 0:
+        raise HTTPException(status_code=400, detail="Reward must be greater than 0")
+
+    doc = {
+        "title": req.title.strip(),
+        "task_type": req.task_type,
+        "url": req.url.strip(),
+        "reward": float(req.reward),
+        "channel_username": req.channel_username.strip() if req.channel_username else None,
+        "wait_seconds": max(1, min(int(req.wait_seconds), 60)),
+        "active": True,
+        "created_at": datetime.now(timezone.utc),
+    }
+    res = await tasks_col.insert_one(doc)
+    return {"id": str(res.inserted_id), "status": "created"}
+
+@app.post("/api/admin/tasks/delete")
+async def admin_delete_task(authorization: str = Header(...), req: TaskClaimReq = ...):
+    verify_admin(authorization)
+    try:
+        oid = ObjectId(req.task_id)
+    except InvalidId:
+        raise HTTPException(status_code=400, detail="Invalid task ID")
+
+    await tasks_col.update_one({"_id": oid}, {"$set": {"active": False}})
+    return {"status": "deleted"}
+
+@app.post("/api/tasks/claim")
+async def claim_task(authorization: str = Header(...), req: TaskClaimReq = ...):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+
+    try:
+        oid = ObjectId(req.task_id)
+    except InvalidId:
+        raise HTTPException(status_code=400, detail="Invalid task ID")
+
+    task = await tasks_col.find_one({"_id": oid, "active": True})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    already = await task_claims_col.find_one({"user_id": user_id, "task_id": oid})
+    if already:
+        raise HTTPException(status_code=400, detail="Already claimed this task")
+
+    task_type = task.get("task_type")
+    if task_type == "telegram_join":
+        ch = task.get("channel_username")
+        if not ch:
+            raise HTTPException(status_code=400, detail="Channel username missing")
+        try:
+            member = await bot.get_chat_member(chat_id=ch, user_id=user_id)
+            if member.status not in ["member", "administrator", "creator"]:
+                raise HTTPException(status_code=400, detail="Please join the Telegram channel first")
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(status_code=400, detail="Could not verify channel membership")
+
+    reward = float(task.get("reward", 0))
+    await task_claims_col.insert_one({
+        "user_id": user_id,
+        "task_id": oid,
+        "claimed_at": datetime.now(timezone.utc),
+    })
+    await users_col.update_one({"_id": user_id}, {"$inc": {"balance": reward}})
+    await push_notification(user_id, "Task Completed", f"Earned +${reward:.2f} from {task.get('title')}")
+    return {"reward": reward}
