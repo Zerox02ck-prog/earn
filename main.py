@@ -49,6 +49,13 @@ class WithdrawReq(BaseModel):
     amount: float
     address: str
 
+class BalanceAdjustReq(BaseModel):
+    user_id: int
+    amount: float
+    reason: str = "Admin adjustment"
+
+class BroadcastReq(BaseModel):
+    message: str
 
 def sync_user_spins(user: dict) -> dict:
     """
@@ -709,3 +716,71 @@ async def request_withdraw(authorization: str = Header(...), req: WithdrawReq = 
         print("Admin notify error:", e)
 
     return {"status": "submitted"}
+
+def verify_admin(authorization: str):
+    tg_user = verify_telegram_data(authorization)
+    if int(tg_user["id"]) != ADMIN_ID:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return tg_user
+
+@app.post("/api/admin/stats")
+async def admin_stats(authorization: str = Header(...)):
+    verify_admin(authorization)
+    total_users = await users_col.count_documents({})
+    pending_wd = await withdrawals_col.count_documents({"status": "pending"})
+    approved_wd = await withdrawals_col.count_documents({"status": "approved"})
+
+    pipeline = [{"$group": {"_id": None, "total_balance": {"$sum": "$balance"}}}]
+    agg = await users_col.aggregate(pipeline).to_list(length=1)
+    total_balance = float(agg[0]["total_balance"]) if agg else 0.0
+
+    return {
+        "total_users": total_users,
+        "pending_withdrawals": pending_wd,
+        "approved_withdrawals": approved_wd,
+        "total_user_balance": round(total_balance, 2),
+    }
+
+@app.post("/api/admin/withdrawals")
+async def admin_withdrawals(authorization: str = Header(...)):
+    verify_admin(authorization)
+    cursor = withdrawals_col.find({"status": "pending"}).sort("created_at", -1).limit(30)
+    rows = []
+    async for w in cursor:
+        rows.append({
+            "id": str(w["_id"]),
+            "user_id": w.get("user_id"),
+            "user_name": w.get("user_name", "User"),
+            "method": w.get("method"),
+            "amount": float(w.get("amount", 0)),
+            "address": w.get("address"),
+            "status": w.get("status"),
+        })
+    return {"withdrawals": rows}
+
+@app.post("/api/admin/balance")
+async def admin_balance(authorization: str = Header(...), req: BalanceAdjustReq = ...):
+    verify_admin(authorization)
+    res = await users_col.update_one(
+        {"_id": int(req.user_id)},
+        {"$inc": {"balance": float(req.amount)}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    await push_notification(int(req.user_id), "Admin Update", f"{req.reason}: {req.amount:+.2f}")
+    return {"status": "updated"}
+
+@app.post("/api/admin/broadcast")
+async def admin_broadcast(authorization: str = Header(...), req: BroadcastReq = ...):
+    verify_admin(authorization)
+    sent = 0
+    failed = 0
+    async for u in users_col.find({}, {"_id": 1}):
+        uid = int(u["_id"])
+        try:
+            await bot.send_message(chat_id=uid, text=req.message)
+            await push_notification(uid, "Announcement", req.message)
+            sent += 1
+        except Exception:
+            failed += 1
+    return {"sent": sent, "failed": failed}
