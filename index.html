@@ -176,6 +176,8 @@
                 </div>
                 <button type="button" onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0">Join & Verify</button>
             </div>
+            <!-- Dynamic Tasks from Admin Panel -->
+            <div id="dynamic-tasks-list" class="space-y-3"></div>
         </div>
     </div>
 
@@ -383,6 +385,7 @@
                 userData = await apiCall("/api/init");
                 updateUI();
                 await fetchNotifications(false);
+                await loadTasks();
             } catch (e) {
                 console.error("loadUser error:", e);
                 const nameEl = document.getElementById("user-name");
@@ -390,6 +393,77 @@
             }
         }
 
+        async function loadTasks() {
+            try {
+                const data = await apiCall("/api/tasks");
+                const box = document.getElementById("dynamic-tasks-list");
+                if (!box) return;
+        
+                const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+                if (!tasks.length) {
+                    box.innerHTML = `<p class="text-xs text-gray-400 text-center py-2">No extra tasks right now.</p>`;
+                    return;
+                }
+        
+                const badgeMap = {
+                    telegram_join: "Telegram",
+                    facebook_follow: "Facebook",
+                    youtube_subscribe: "YouTube",
+                    custom_link: "Link"
+                };
+        
+                box.innerHTML = tasks.map(t => {
+                    const label = badgeMap[t.task_type] || "Task";
+                    const safeUrl = encodeURIComponent(t.url || "");
+                    const waitSec = Number(t.wait_seconds || 5);
+                    return `
+                        <div class="flex justify-between items-center gap-3 border-t pt-3.5">
+                            <div class="min-w-0">
+                                <span class="inline-block text-[11px] bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$${Number(t.reward || 0).toFixed(2)} • ${label}</span>
+                                <h4 class="font-bold text-sm mt-1 truncate">${t.title || "Task"}</h4>
+                                <p class="text-[11px] text-gray-500 mt-0.5">${t.claimed ? "Completed" : `Wait ${waitSec}s after opening`}</p>
+                            </div>
+                            <button
+                                type="button"
+                                ${t.claimed ? "disabled" : ""}
+                                onclick="startDynamicTask('${t.id}', '${safeUrl}', ${waitSec})"
+                                class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${t.claimed ? 'bg-gray-200 text-gray-500' : 'bg-zinc-900 text-white'}"
+                            >
+                                ${t.claimed ? "Claimed" : "Start"}
+                            </button>
+                        </div>
+                    `;
+                }).join("");
+            } catch (e) {
+                console.error("loadTasks error:", e);
+            }
+        }
+        
+        function startDynamicTask(taskId, encodedUrl, waitSeconds) {
+            const url = decodeURIComponent(encodedUrl || "");
+            if (!url) return showToast("Invalid task link.");
+        
+            if (url.includes("t.me/") || url.startsWith("tg://")) {
+                tg.openTelegramLink(url);
+            } else {
+                tg.openLink(url);
+            }
+        
+            const delayMs = Math.max(1, Number(waitSeconds || 5)) * 1000;
+            showToast(`Complete task & wait ${waitSeconds || 5}s...`);
+        
+            setTimeout(async () => {
+                try {
+                    const res = await apiCall("/api/tasks/claim", { task_id: taskId });
+                    showToast(`+$${Number(res.reward).toFixed(2)} claimed!`);
+                    await loadUser();
+                    await loadTasks();
+                } catch (e) {
+                    showToast(e.message || "Could not claim task.");
+                }
+            }, delayMs);
+        }
+        
         function updateUI() {
             const name = userData.name || "User";
             document.getElementById("user-name").innerText = name;
@@ -588,10 +662,13 @@
             document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
             const targetTab = document.getElementById(`tab-${tab}`);
             if (targetTab) targetTab.classList.add("active");
-
+            
             document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("text-white"));
             const activeNav = document.getElementById(`nav-${tab}`);
             if (activeNav) activeNav.classList.add("text-white");
+            
+            if (tab === "tasks") loadTasks();
+            
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
