@@ -105,6 +105,13 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         parse_mode="Markdown"
     )
 
+async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        return
+    keyboard = InlineKeyboardMarkup([
+        [InlineKeyboardButton("🛡️ Open Admin Panel", web_app=WebAppInfo(url=f"{MINI_APP_URL}admin.html"))]
+    ])
+    await update.message.reply_text("EarnX Admin Dashboard:", reply_markup=keyboard)
 
 async def withdrawals_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
@@ -334,6 +341,7 @@ async def start_bot_polling():
     tg_app.add_handler(CommandHandler("withdrawals", withdrawals_cmd))
     tg_app.add_handler(CommandHandler("approve", approve_cmd))
     tg_app.add_handler(CommandHandler("reject", reject_cmd))
+    tg_app.add_handler(CommandHandler("admin", admin_cmd))
     tg_app.add_handler(CallbackQueryHandler(handle_withdrawal_buttons, pattern="^wd_(approve|reject)_"))
 
     await tg_app.initialize()
