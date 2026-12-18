@@ -3,23 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Earnify Mini App</title>
+    <title>EarnX Mini App</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
     <script src="https://libtl.com/sdk.js" data-zone="12512863" data-sdk="show_12512863"></script>
     <style>
+        :root {
+            --bg-main: #0b1110;
+            --surface: #121b19;
+            --accent: #10b981;
+            --gold: #eab308;
+        }
         body {
-            background-color: #f4f5f7;
+            background: radial-gradient(circle at top, #122620 0%, #090d0c 55%, #070a09 100%);
+            min-height: 100vh;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            padding-bottom: 96px;
+            padding-bottom: 104px;
             user-select: none;
+            color: #f4f7f6;
         }
-        .dark-card {
-            background: linear-gradient(145deg, #262626 0%, #141414 100%);
+        .glass-card {
+            background: rgba(18, 27, 25, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
         }
-        .tab-content { display: none; }
+        .hero-card {
+            background: linear-gradient(135deg, #0f3d2e 0%, #13221d 52%, #1d190c 100%);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+        }
+        .tab-content { display: none; animation: fadeIn 0.22s ease; }
         .tab-content.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #loading-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .loader-ring {
+            width: 58px;
+            height: 58px;
+            border-radius: 9999px;
+            border: 3px solid rgba(16, 185, 129, 0.2);
+            border-top-color: #10b981;
+            border-right-color: #eab308;
+            animation: spinRing 0.9s linear infinite;
+        }
+        @keyframes spinRing {
+            to { transform: rotate(360deg); }
+        }
 
         /* Lucky Spin Wheel */
         .wheel-container {
@@ -41,12 +81,12 @@
             transform: translate(-50%, -50%);
             width: 64px; height: 64px;
             border-radius: 50%;
-            background: #18181b;
-            color: white;
-            font-weight: bold;
+            background: #10b981;
+            color: #062118;
+            font-weight: 800;
             font-size: 13px;
-            border: 4px solid white;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            border: 4px solid #0b1110;
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45);
             z-index: 10;
         }
         .pointer {
@@ -56,58 +96,71 @@
             width: 0; height: 0;
             border-left: 12px solid transparent;
             border-right: 12px solid transparent;
-            border-top: 20px solid #22c55e;
+            border-top: 20px solid #eab308;
             z-index: 20;
         }
     </style>
 </head>
-<body class="text-gray-900">
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#080d0c] px-6 text-center">
+        <div class="relative flex items-center justify-center mb-5">
+            <div class="loader-ring"></div>
+            <span class="absolute font-black text-xl text-emerald-400">X</span>
+        </div>
+        <h1 class="text-2xl font-black tracking-tight">Earn<span class="text-emerald-400">X</span></h1>
+        <p class="text-xs text-emerald-200/70 tracking-widest uppercase mt-1">Mini App • Earn Instantly</p>
+        <div class="w-44 h-1.5 bg-white/10 rounded-full overflow-hidden mt-5">
+            <div class="h-full w-2/3 bg-gradient-to-r from-emerald-400 to-amber-400 rounded-full animate-pulse"></div>
+        </div>
+    </div>
 
     <!-- Toast Banner -->
-    <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg hidden z-[60] max-w-[90%] text-center"></div>
+    <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 bg-emerald-500 text-zinc-950 text-xs font-extrabold px-4 py-2.5 rounded-full shadow-xl hidden z-[70] max-w-[90%] text-center"></div>
 
     <!-- Header -->
-    <div class="flex items-center justify-between px-4 pt-4 pb-2">
+    <div class="flex items-center justify-between px-4 pt-4 pb-3">
         <div class="flex items-center gap-3 min-w-0">
-            <div id="user-avatar" class="w-10 h-10 rounded-full bg-orange-400 text-white font-bold flex items-center justify-center text-sm shrink-0">U</div>
+            <div id="user-avatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-amber-400 text-zinc-950 font-black flex items-center justify-center text-sm shrink-0">U</div>
             <div class="truncate">
-                <p class="text-xs text-gray-500">Welcome back</p>
-                <p id="user-name" class="font-bold text-sm truncate">Loading...</p>
+                <p class="text-[11px] text-emerald-300/70">EarnX • Welcome back</p>
+                <p id="user-name" class="font-bold text-sm truncate text-white">Loading...</p>
             </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="openNotifications()" class="relative w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">
+            <button type="button" onclick="openNotifications()" class="relative w-9 h-9 rounded-full glass-card flex items-center justify-center text-sm">
                 🔔
-                <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+                <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
             </button>
-            <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center text-sm">💳</button>
+            <button type="button" onclick="switchTab('wallet')" class="w-9 h-9 rounded-full glass-card flex items-center justify-center text-sm">💳</button>
         </div>
     </div>
 
     <!-- HOME TAB -->
     <div id="tab-home" class="tab-content active px-4 space-y-4">
-        <div class="dark-card text-white rounded-2xl p-5 shadow-lg">
+        <div class="hero-card text-white rounded-3xl p-5 shadow-2xl">
             <div class="flex justify-between items-center mb-1">
-                <span class="text-xs text-gray-400 tracking-wider uppercase">Total Balance</span>
-                <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full">Active</span>
+                <span class="text-xs text-emerald-200/80 tracking-wider uppercase font-semibold">Total Balance</span>
+                <span class="text-[11px] bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full font-semibold">Active</span>
             </div>
-            <div class="flex items-baseline gap-1 mb-5">
-                <span id="balance-display" class="text-4xl font-extrabold">$0.00</span>
-                <span class="text-xs text-gray-400">USD</span>
+            <div class="flex items-baseline gap-1.5 mb-5">
+                <span id="balance-display" class="text-4xl font-black tracking-tight">$0.00</span>
+                <span class="text-xs text-amber-300 font-semibold">USD</span>
             </div>
             <div class="grid grid-cols-2 gap-3">
-                <button type="button" onclick="switchTab('tasks')" class="bg-white/10 hover:bg-white/20 py-2.5 rounded-xl text-sm font-semibold">Earn More</button>
-                <button type="button" onclick="switchTab('wallet')" class="bg-white text-black py-2.5 rounded-xl text-sm font-semibold">↓ Withdraw</button>
+                <button type="button" onclick="switchTab('tasks')" class="bg-white/10 hover:bg-white/15 border border-white/10 py-2.5 rounded-2xl text-sm font-bold">Earn More</button>
+                <button type="button" onclick="switchTab('wallet')" class="bg-emerald-400 text-zinc-950 py-2.5 rounded-2xl text-sm font-extrabold">↓ Withdraw</button>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm">
+        <div class="glass-card rounded-3xl p-4">
             <div class="flex justify-between items-center mb-3">
                 <div>
-                    <h3 class="font-bold text-base">Daily check-in</h3>
-                    <p class="text-xs text-gray-500">🔥 <span id="streak-count">0</span>-day streak</p>
+                    <h3 class="font-bold text-base text-white">Daily check-in</h3>
+                    <p class="text-xs text-zinc-400">🔥 <span id="streak-count">0</span>-day streak</p>
                 </div>
-                <button id="claim-btn" type="button" onclick="claimDaily()" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">
+                <button id="claim-btn" type="button" onclick="claimDaily()" class="bg-emerald-500 text-zinc-950 text-xs font-extrabold px-4 py-2.5 rounded-2xl">
                     🎁 Claim
                 </button>
             </div>
@@ -116,16 +169,16 @@
 
         <div>
             <div class="flex justify-between items-center mb-2">
-                <h3 class="font-bold text-sm">Open tasks</h3>
-                <button type="button" onclick="switchTab('tasks')" class="text-xs text-gray-500">All tasks ›</button>
+                <h3 class="font-bold text-sm text-zinc-200">Quick tasks</h3>
+                <button type="button" onclick="switchTab('tasks')" class="text-xs text-emerald-400 font-semibold">All tasks ›</button>
             </div>
-            <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="glass-card rounded-3xl p-4">
                 <div class="flex justify-between items-center gap-3">
                     <div class="min-w-0">
-                        <h4 class="font-bold text-sm">Watch Ads (AdsGram)</h4>
-                        <p class="text-xs text-gray-500 mt-0.5">Earn $0.01 per ad (<span id="ads-count">0/10</span>)</p>
+                        <h4 class="font-bold text-sm text-white">Watch Ads (AdsGram)</h4>
+                        <p class="text-xs text-zinc-400 mt-0.5">Earn $0.01 per ad (<span id="ads-count">0/10</span>)</p>
                     </div>
-                    <button type="button" onclick="watchProviderAd('adsgram')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">📺 Watch</button>
+                    <button type="button" onclick="watchProviderAd('adsgram')" class="bg-emerald-500 text-zinc-950 text-xs font-extrabold px-4 py-2 rounded-2xl shrink-0">📺 Watch</button>
                 </div>
             </div>
         </div>
@@ -133,144 +186,121 @@
 
     <!-- TASKS TAB -->
     <div id="tab-tasks" class="tab-content px-4 space-y-4">
-        <div class="dark-card text-white rounded-2xl p-5">
-            <h2 class="text-xl font-bold">Tasks</h2>
-            <p class="text-xs text-gray-400 mt-1">Complete simple tasks, then claim your rewards.</p>
+        <div class="hero-card text-white rounded-3xl p-5">
+            <h2 class="text-xl font-black">Tasks</h2>
+            <p class="text-xs text-zinc-300 mt-1">Complete ads, channels, and social tasks to earn rewards.</p>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
-            <!-- AdsGram Card -->
-            <div class="flex justify-between items-center gap-3 border-b pb-3.5">
+        <div class="glass-card rounded-3xl p-4 space-y-4">
+            <div class="flex justify-between items-center gap-3 border-b border-white/10 pb-3.5">
                 <div class="min-w-0">
-                    <span class="inline-block text-[11px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
-                    <p class="font-bold text-sm text-gray-900 mt-1">Adsgram Ads</p>
-                    <p class="text-xs text-gray-500 mt-0.5">
-                        <span id="adsgram-count">0/10</span> completed
-                    </p>
+                    <span class="inline-block text-[11px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
+                    <p class="font-bold text-sm text-white mt-1">Adsgram Ads</p>
+                    <p class="text-xs text-zinc-400 mt-0.5"><span id="adsgram-count">0/10</span> completed</p>
                 </div>
-                <button type="button" onclick="watchProviderAd('adsgram')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0">
-                    Watch
-                </button>
+                <button type="button" onclick="watchProviderAd('adsgram')" class="px-4 py-2 rounded-2xl bg-emerald-500 text-zinc-950 text-xs font-extrabold shrink-0">Watch</button>
             </div>
 
-            <!-- Monetag Card -->
-            <div class="flex justify-between items-center gap-3 border-b pb-3.5">
+            <div class="flex justify-between items-center gap-3 border-b border-white/10 pb-3.5">
                 <div class="min-w-0">
-                    <span class="inline-block text-[11px] bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
-                    <p class="font-bold text-sm text-gray-900 mt-1">Monetag Ads</p>
-                    <p class="text-xs text-gray-500 mt-0.5">
-                        <span id="monetag-count">0/10</span> completed
-                    </p>
+                    <span class="inline-block text-[11px] bg-amber-400/20 text-amber-300 font-bold px-2 py-0.5 rounded">+$0.01 per ad</span>
+                    <p class="font-bold text-sm text-white mt-1">Monetag Ads</p>
+                    <p class="text-xs text-zinc-400 mt-0.5"><span id="monetag-count">0/10</span> completed</p>
                 </div>
-                <button type="button" onclick="watchProviderAd('monetag')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">
-                    Watch
-                </button>
+                <button type="button" onclick="watchProviderAd('monetag')" class="px-4 py-2 rounded-2xl bg-amber-400 text-zinc-950 text-xs font-extrabold shrink-0">Watch</button>
             </div>
 
-            <!-- Channel Task -->
             <div class="flex justify-between items-center gap-3">
                 <div class="min-w-0">
-                    <span class="inline-block text-[11px] bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$0.10</span>
-                    <h4 class="font-bold text-sm mt-1">Join Official Channel</h4>
-                    <p class="text-xs text-gray-500 mt-0.5">@EarnXInstant</p>
+                    <span class="inline-block text-[11px] bg-white/10 text-zinc-200 font-bold px-2 py-0.5 rounded">+$0.10</span>
+                    <h4 class="font-bold text-sm text-white mt-1">Join Official Channel</h4>
+                    <p class="text-xs text-zinc-400 mt-0.5">@EarnXInstant</p>
                 </div>
-                <button type="button" onclick="joinAndVerify('@EarnXInstant', 'https://t.me/EarnXInstant')" class="bg-zinc-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0">Join & Verify</button>
+                <button type="button" onclick="joinAndVerify('@YourChannelUsername', 'https://t.me/YourChannelUsername')" class="bg-white text-zinc-950 text-xs font-extrabold px-4 py-2.5 rounded-2xl shrink-0">Join & Verify</button>
             </div>
-            <!-- Dynamic Tasks from Admin Panel -->
+
             <div id="dynamic-tasks-list" class="space-y-3"></div>
         </div>
     </div>
 
     <!-- SPIN TAB -->
     <div id="tab-spin" class="tab-content px-4 space-y-4">
-        <div class="dark-card text-white rounded-2xl p-5 flex justify-between items-center">
+        <div class="hero-card text-white rounded-3xl p-5 flex justify-between items-center">
             <div>
                 <span class="text-xs bg-white/10 px-2 py-0.5 rounded">Lucky Wheel</span>
-                <h2 class="text-xl font-bold mt-1">Lucky Spin</h2>
-                <p class="text-xs text-gray-400">1 free spin on join • +1 spin per 5 ads or 3 referrals</p>
+                <h2 class="text-xl font-black mt-1">Lucky Spin</h2>
+                <p class="text-xs text-zinc-300">1 free spin • +1 per 5 ads or 3 referrals</p>
             </div>
             <div class="text-right">
-                <p class="text-xs text-gray-400">Available Spins</p>
-                <p id="spins-left" class="text-2xl font-extrabold text-emerald-400">0</p>
+                <p class="text-xs text-zinc-400">Available</p>
+                <p id="spins-left" class="text-2xl font-black text-emerald-400">0</p>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-6 shadow-sm text-center">
-            <div class="wheel-container my-4">
+        <div class="glass-card rounded-3xl p-6 text-center">
+            <div class="wheel-container my-3">
                 <div class="pointer"></div>
-                <svg id="wheel" viewBox="0 0 260 260" class="w-full h-full rounded-full shadow-md border-4 border-gray-200">
+                <svg id="wheel" viewBox="0 0 260 260" class="w-full h-full rounded-full shadow-lg border-4 border-emerald-500/30">
                     <path d="M130,130 L130,4 A126,126 0 0,1 219.1,40.9 Z" fill="#18181b"/>
                     <text x="162" y="42" fill="#ffffff" font-size="12" font-weight="bold" transform="rotate(22.5, 162, 42)" text-anchor="middle">$0.01</text>
-
                     <path d="M130,130 L219.1,40.9 A126,126 0 0,1 256,130 Z" fill="#ffffff"/>
                     <text x="218" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(67.5, 218, 98)" text-anchor="middle">$0.05</text>
-
-                    <path d="M130,130 L256,130 A126,126 0 0,1 219.1,219.1 Z" fill="#f3f4f6"/>
+                    <path d="M130,130 L256,130 A126,126 0 0,1 219.1,219.1 Z" fill="#e5e7eb"/>
                     <text x="218" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(112.5, 218, 162)" text-anchor="middle">$0.10</text>
-
                     <path d="M130,130 L219.1,219.1 A126,126 0 0,1 130,256 Z" fill="#ffffff"/>
                     <text x="162" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(157.5, 162, 218)" text-anchor="middle">$0.25</text>
-
-                    <path d="M130,130 L130,256 A126,126 0 0,1 40.9,219.1 Z" fill="#f3f4f6"/>
+                    <path d="M130,130 L130,256 A126,126 0 0,1 40.9,219.1 Z" fill="#e5e7eb"/>
                     <text x="98" y="218" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(202.5, 98, 218)" text-anchor="middle">$0.50</text>
-
                     <path d="M130,130 L40.9,219.1 A126,126 0 0,1 4,130 Z" fill="#ffffff"/>
                     <text x="42" y="162" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(247.5, 42, 162)" text-anchor="middle">$0.75</text>
-
-                    <path d="M130,130 L4,130 A126,126 0 0,1 40.9,40.9 Z" fill="#f3f4f6"/>
+                    <path d="M130,130 L4,130 A126,126 0 0,1 40.9,40.9 Z" fill="#e5e7eb"/>
                     <text x="42" y="98" fill="#18181b" font-size="12" font-weight="bold" transform="rotate(292.5, 42, 98)" text-anchor="middle">$1</text>
-
                     <path d="M130,130 L40.9,40.9 A126,126 0 0,1 130,4 Z" fill="#10b981"/>
                     <text x="98" y="42" fill="#ffffff" font-size="13" font-weight="extrabold" transform="rotate(337.5, 98, 42)" text-anchor="middle">$5</text>
                 </svg>
                 <button id="spin-btn" type="button" onclick="spinWheel()" class="spin-btn">SPIN</button>
             </div>
-            <p class="text-xs text-gray-500 mt-4 font-medium">
-                Prizes: $0.01 • $0.05 • $0.10 • $0.25 • $0.50 • $0.75 • $1 • $5
-            </p>
+            <p class="text-xs text-zinc-400 mt-4">Prizes: $0.01 • $0.05 • $0.10 • $0.25 • $0.50 • $0.75 • $1 • $5</p>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2 text-xs">
-            <h3 class="font-bold text-sm">How to earn more spins</h3>
-            <div class="flex justify-between py-1 border-b">
-                <span class="text-gray-600">🎁 Welcome Bonus (First Join)</span>
-                <span class="font-bold text-emerald-600">1 Free Spin</span>
+        <div class="glass-card rounded-3xl p-4 space-y-2 text-xs">
+            <h3 class="font-bold text-sm text-white">How to earn more spins</h3>
+            <div class="flex justify-between py-1.5 border-b border-white/10">
+                <span class="text-zinc-400">🎁 Welcome Bonus</span>
+                <span class="font-bold text-emerald-400">1 Free Spin</span>
             </div>
-            <div class="flex justify-between py-1 border-b">
-                <span class="text-gray-600">📺 Watch Ads (Every 5 ads)</span>
-                <span id="ads-spin-progress" class="font-bold">0/5 ads → +1 Spin</span>
+            <div class="flex justify-between py-1.5 border-b border-white/10">
+                <span class="text-zinc-400">📺 Every 5 ads</span>
+                <span id="ads-spin-progress" class="font-bold text-white">0/5 ads → +1 Spin</span>
             </div>
-            <div class="flex justify-between py-1">
-                <span class="text-gray-600">👥 Invite Friends (Every 3 referrals)</span>
-                <span id="refs-spin-progress" class="font-bold">0/3 refs → +1 Spin</span>
+            <div class="flex justify-between py-1.5">
+                <span class="text-zinc-400">👥 Every 3 referrals</span>
+                <span id="refs-spin-progress" class="font-bold text-white">0/3 refs → +1 Spin</span>
             </div>
         </div>
     </div>
 
     <!-- FRIENDS TAB -->
     <div id="tab-friends" class="tab-content px-4 space-y-4">
-        <h2 class="text-xl font-bold">Referral</h2>
-        <div class="bg-white rounded-2xl p-5 shadow-sm space-y-4">
+        <h2 class="text-xl font-black text-white">Referral</h2>
+        <div class="glass-card rounded-3xl p-5 space-y-4">
             <div>
-                <h3 class="font-bold text-lg">Invite friends, earn together</h3>
-                <p class="text-xs text-gray-600 mt-1">Earn <b>$0.05</b> for every friend who joins with your invite link.</p>
+                <h3 class="font-bold text-lg text-white">Invite friends, earn together</h3>
+                <p class="text-xs text-zinc-400 mt-1">Earn <b class="text-emerald-400">$0.05</b> for every friend who joins.</p>
             </div>
-            <div>
-                <label class="text-xs font-bold text-gray-400 uppercase">Your Invite Link</label>
-                <div class="flex gap-2 mt-1">
-                    <input id="ref-link" type="text" readonly class="w-full bg-gray-100 text-xs p-3 rounded-xl text-gray-700 outline-none">
-                    <button type="button" onclick="copyRefLink()" class="bg-gray-200 px-4 rounded-xl text-xs font-bold">Copy</button>
-                </div>
+            <div class="flex gap-2">
+                <input id="ref-link" type="text" readonly class="w-full bg-black/40 border border-white/10 text-xs p-3 rounded-2xl text-zinc-200 outline-none">
+                <button type="button" onclick="copyRefLink()" class="bg-white/15 px-4 rounded-2xl text-xs font-bold text-white">Copy</button>
             </div>
-            <button type="button" onclick="shareRefLink()" class="w-full bg-zinc-900 text-white py-3 rounded-xl text-sm font-bold">✈️ Share with friends</button>
-            <div class="grid grid-cols-2 gap-3 pt-2">
-                <div class="bg-gray-50 p-3 rounded-xl text-center">
-                    <p class="text-xs text-gray-400">TOTAL INVITED</p>
-                    <p id="ref-count" class="text-lg font-bold">0</p>
+            <button type="button" onclick="shareRefLink()" class="w-full bg-emerald-500 text-zinc-950 py-3 rounded-2xl text-sm font-extrabold">✈️ Share with friends</button>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="bg-black/30 p-3 rounded-2xl text-center border border-white/5">
+                    <p class="text-[11px] text-zinc-400">TOTAL INVITED</p>
+                    <p id="ref-count" class="text-lg font-black text-white">0</p>
                 </div>
-                <div class="bg-gray-50 p-3 rounded-xl text-center">
-                    <p class="text-xs text-gray-400">TOTAL EARNED</p>
-                    <p id="ref-earned" class="text-lg font-bold">$0.00</p>
+                <div class="bg-black/30 p-3 rounded-2xl text-center border border-white/5">
+                    <p class="text-[11px] text-zinc-400">TOTAL EARNED</p>
+                    <p id="ref-earned" class="text-lg font-black text-emerald-400">$0.00</p>
                 </div>
             </div>
         </div>
@@ -278,62 +308,73 @@
 
     <!-- WALLET TAB -->
     <div id="tab-wallet" class="tab-content px-4 space-y-4">
-        <div class="dark-card text-white rounded-2xl p-5">
-            <span class="text-xs text-gray-400">TOTAL BALANCE</span>
-            <div class="text-3xl font-extrabold my-1" id="wallet-balance">$0.00</div>
+        <div class="hero-card text-white rounded-3xl p-5">
+            <span class="text-xs text-zinc-300">TOTAL BALANCE</span>
+            <div class="text-3xl font-black my-1" id="wallet-balance">$0.00</div>
             <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/10 text-xs">
                 <div>
-                    <span class="text-gray-400">TOTAL WITHDRAWN</span>
-                    <p id="total-withdrawn" class="font-bold text-sm">$0.00</p>
+                    <span class="text-zinc-400">TOTAL WITHDRAWN</span>
+                    <p id="total-withdrawn" class="font-bold text-sm text-emerald-300">$0.00</p>
                 </div>
                 <div>
-                    <span class="text-gray-400">PENDING BALANCE</span>
-                    <p id="pending-balance" class="font-bold text-sm">$0.00</p>
+                    <span class="text-zinc-400">PENDING BALANCE</span>
+                    <p id="pending-balance" class="font-bold text-sm text-amber-300">$0.00</p>
                 </div>
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-4">
-            <h3 class="font-bold text-base">Request a withdrawal</h3>
+        <div class="glass-card rounded-3xl p-4 space-y-4">
+            <h3 class="font-bold text-base text-white">Request a withdrawal</h3>
             <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="selectMethod('USDT TRC20', this)" class="method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold">💵 USDT (TRC20)</button>
-                <button type="button" onclick="selectMethod('Litecoin (LTC)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">🪙 Litecoin (LTC)</button>
-                <button type="button" onclick="selectMethod('Bitcoin (BTC)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">₿ Bitcoin (BTC)</button>
-                <button type="button" onclick="selectMethod('TRON (TRX)', this)" class="method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold">⚡ TRON (TRX)</button>
+                <button type="button" onclick="selectMethod('USDT TRC20', this)" class="method-btn border border-emerald-400 bg-emerald-500/20 text-emerald-200 py-3 rounded-2xl text-xs font-bold">💵 USDT (TRC20)</button>
+                <button type="button" onclick="selectMethod('Litecoin (LTC)', this)" class="method-btn border border-white/10 bg-black/25 text-zinc-300 py-3 rounded-2xl text-xs font-bold">🪙 Litecoin (LTC)</button>
+                <button type="button" onclick="selectMethod('Bitcoin (BTC)', this)" class="method-btn border border-white/10 bg-black/25 text-zinc-300 py-3 rounded-2xl text-xs font-bold">₿ Bitcoin (BTC)</button>
+                <button type="button" onclick="selectMethod('TRON (TRX)', this)" class="method-btn border border-white/10 bg-black/25 text-zinc-300 py-3 rounded-2xl text-xs font-bold">⚡ TRON (TRX)</button>
             </div>
             <div>
-                <label class="text-xs font-bold text-gray-500">AMOUNT (Min $2.00)</label>
-                <input id="withdraw-amount" type="number" placeholder="2.00" class="w-full border p-3 rounded-xl mt-1 text-sm">
+                <label class="text-xs font-bold text-zinc-400">AMOUNT (Min $2.00)</label>
+                <input id="withdraw-amount" type="number" placeholder="2.00" class="w-full bg-black/40 border border-white/10 p-3 rounded-2xl mt-1 text-sm text-white outline-none">
             </div>
             <div>
-                <label id="address-label" class="text-xs font-bold text-gray-500">USDT (TRC20) WALLET ADDRESS</label>
-                <input id="withdraw-address" type="text" placeholder="Enter TRC20 wallet address (starts with T...)" class="w-full border p-3 rounded-xl mt-1 text-sm">
+                <label id="address-label" class="text-xs font-bold text-zinc-400">USDT (TRC20) WALLET ADDRESS</label>
+                <input id="withdraw-address" type="text" placeholder="Enter TRC20 wallet address (starts with T...)" class="w-full bg-black/40 border border-white/10 p-3 rounded-2xl mt-1 text-sm text-white outline-none">
             </div>
-            <button type="button" onclick="submitWithdraw()" class="w-full bg-zinc-900 text-white py-3.5 rounded-xl text-sm font-bold">↓ Submit Withdrawal</button>
+            <button type="button" onclick="submitWithdraw()" class="w-full bg-emerald-500 text-zinc-950 py-3.5 rounded-2xl text-sm font-extrabold">↓ Submit Withdrawal</button>
+        </div>
+
+        <!-- Withdraw History -->
+        <div class="glass-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm text-white">Withdrawal History</h3>
+                <button type="button" onclick="loadWithdrawHistory()" class="text-xs text-emerald-400 font-semibold">Refresh</button>
+            </div>
+            <div id="withdraw-history-list" class="space-y-2 text-xs">
+                <p class="text-zinc-400 text-center py-4">No withdrawals yet.</p>
+            </div>
         </div>
     </div>
 
-    <!-- Bottom Navigation Bar -->
-    <div id="bottom-nav" class="fixed bottom-4 left-4 right-4 bg-zinc-900 text-gray-400 rounded-2xl p-2 flex justify-around items-center shadow-xl z-50">
-        <button id="nav-home" type="button" onclick="switchTab('home')" class="nav-btn text-white flex flex-col items-center text-xs py-1 px-3"><span>🏠</span>Home</button>
-        <button id="nav-tasks" type="button" onclick="switchTab('tasks')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>📋</span>Tasks</button>
-        <button id="nav-spin" type="button" onclick="switchTab('spin')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>🎡</span>Spin</button>
-        <button id="nav-friends" type="button" onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>👥</span>Friends</button>
-        <button id="nav-wallet" type="button" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-xs py-1 px-3"><span>💳</span>Wallet</button>
+    <!-- Bottom Navigation -->
+    <div id="bottom-nav" class="fixed bottom-4 left-4 right-4 glass-card text-zinc-400 rounded-3xl p-2 flex justify-around items-center shadow-2xl z-50">
+        <button id="nav-home" type="button" onclick="switchTab('home')" class="nav-btn text-emerald-400 flex flex-col items-center text-[11px] font-semibold py-1 px-3"><span>🏠</span>Home</button>
+        <button id="nav-tasks" type="button" onclick="switchTab('tasks')" class="nav-btn flex flex-col items-center text-[11px] font-semibold py-1 px-3"><span>📋</span>Tasks</button>
+        <button id="nav-spin" type="button" onclick="switchTab('spin')" class="nav-btn flex flex-col items-center text-[11px] font-semibold py-1 px-3"><span>🎡</span>Spin</button>
+        <button id="nav-friends" type="button" onclick="switchTab('friends')" class="nav-btn flex flex-col items-center text-[11px] font-semibold py-1 px-3"><span>👥</span>Friends</button>
+        <button id="nav-wallet" type="button" onclick="switchTab('wallet')" class="nav-btn flex flex-col items-center text-[11px] font-semibold py-1 px-3"><span>💳</span>Wallet</button>
     </div>
 
     <!-- Notifications Modal -->
-    <div id="notif-modal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50" onclick="closeNotifications(event)">
-        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 max-h-[75vh] overflow-y-auto" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="font-bold text-base">Notifications</h3>
+    <div id="notif-modal" class="fixed inset-0 bg-black/70 hidden items-end justify-center z-50" onclick="closeNotifications(event)">
+        <div class="bg-[#111917] border-t border-white/10 w-full max-w-md rounded-t-3xl p-5 space-y-4 max-h-[75vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h3 class="font-bold text-base text-white">Notifications</h3>
                 <div class="flex items-center gap-3">
-                    <button type="button" onclick="clearNotifications()" class="text-xs text-red-500 font-semibold">Clear</button>
-                    <button type="button" onclick="closeNotifications()" class="text-gray-500 text-lg font-bold">✕</button>
+                    <button type="button" onclick="clearNotifications()" class="text-xs text-rose-400 font-semibold">Clear</button>
+                    <button type="button" onclick="closeNotifications()" class="text-zinc-400 text-lg font-bold">✕</button>
                 </div>
             </div>
             <div id="notif-list" class="space-y-2.5 text-xs">
-                <p class="text-gray-400 text-center py-6">No notifications yet.</p>
+                <p class="text-zinc-400 text-center py-6">No notifications yet.</p>
             </div>
         </div>
     </div>
@@ -354,24 +395,25 @@
         let adsgramController = null;
         let toastTimer = null;
 
+        function hideLoadingScreen() {
+            const el = document.getElementById("loading-screen");
+            if (el) el.classList.add("hide");
+        }
+        setTimeout(hideLoadingScreen, 4500);
+
         function showToast(msg) {
             const el = document.getElementById("toast-banner");
             if (!el) return;
             el.textContent = msg;
             el.classList.remove("hidden");
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                el.classList.add("hidden");
-            }, 2600);
+            toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
         }
 
         async function apiCall(endpoint, body = null) {
             const options = {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": tg.initData
-                }
+                headers: { "Content-Type": "application/json", "Authorization": tg.initData }
             };
             if (body) options.body = JSON.stringify(body);
             const res = await fetch(`${API_URL}${endpoint}`, options);
@@ -384,86 +426,19 @@
             try {
                 userData = await apiCall("/api/init");
                 updateUI();
-                await fetchNotifications(false);
-                await loadTasks();
+                await Promise.allSettled([
+                    fetchNotifications(false),
+                    loadTasks(),
+                    loadWithdrawHistory()
+                ]);
             } catch (e) {
                 console.error("loadUser error:", e);
-                const nameEl = document.getElementById("user-name");
-                if (nameEl) nameEl.textContent = "Error loading";
+                document.getElementById("user-name").textContent = "Error loading";
+            } finally {
+                hideLoadingScreen();
             }
         }
 
-        async function loadTasks() {
-            try {
-                const data = await apiCall("/api/tasks");
-                const box = document.getElementById("dynamic-tasks-list");
-                if (!box) return;
-        
-                const tasks = Array.isArray(data.tasks) ? data.tasks : [];
-                if (!tasks.length) {
-                    box.innerHTML = `<p class="text-xs text-gray-400 text-center py-2">No extra tasks right now.</p>`;
-                    return;
-                }
-        
-                const badgeMap = {
-                    telegram_join: "Telegram",
-                    facebook_follow: "Facebook",
-                    youtube_subscribe: "YouTube",
-                    custom_link: "Link"
-                };
-        
-                box.innerHTML = tasks.map(t => {
-                    const label = badgeMap[t.task_type] || "Task";
-                    const safeUrl = encodeURIComponent(t.url || "");
-                    const waitSec = Number(t.wait_seconds || 5);
-                    return `
-                        <div class="flex justify-between items-center gap-3 border-t pt-3.5">
-                            <div class="min-w-0">
-                                <span class="inline-block text-[11px] bg-amber-100 text-amber-700 font-bold px-2 py-0.5 rounded">+$${Number(t.reward || 0).toFixed(2)} • ${label}</span>
-                                <h4 class="font-bold text-sm mt-1 truncate">${t.title || "Task"}</h4>
-                                <p class="text-[11px] text-gray-500 mt-0.5">${t.claimed ? "Completed" : `Wait ${waitSec}s after opening`}</p>
-                            </div>
-                            <button
-                                type="button"
-                                ${t.claimed ? "disabled" : ""}
-                                onclick="startDynamicTask('${t.id}', '${safeUrl}', ${waitSec})"
-                                class="px-4 py-2 rounded-xl text-xs font-bold shrink-0 ${t.claimed ? 'bg-gray-200 text-gray-500' : 'bg-zinc-900 text-white'}"
-                            >
-                                ${t.claimed ? "Claimed" : "Start"}
-                            </button>
-                        </div>
-                    `;
-                }).join("");
-            } catch (e) {
-                console.error("loadTasks error:", e);
-            }
-        }
-        
-        function startDynamicTask(taskId, encodedUrl, waitSeconds) {
-            const url = decodeURIComponent(encodedUrl || "");
-            if (!url) return showToast("Invalid task link.");
-        
-            if (url.includes("t.me/") || url.startsWith("tg://")) {
-                tg.openTelegramLink(url);
-            } else {
-                tg.openLink(url);
-            }
-        
-            const delayMs = Math.max(1, Number(waitSeconds || 5)) * 1000;
-            showToast(`Complete task & wait ${waitSeconds || 5}s...`);
-        
-            setTimeout(async () => {
-                try {
-                    const res = await apiCall("/api/tasks/claim", { task_id: taskId });
-                    showToast(`+$${Number(res.reward).toFixed(2)} claimed!`);
-                    await loadUser();
-                    await loadTasks();
-                } catch (e) {
-                    showToast(e.message || "Could not claim task.");
-                }
-            }, delayMs);
-        }
-        
         function updateUI() {
             const name = userData.name || "User";
             document.getElementById("user-name").innerText = name;
@@ -480,20 +455,14 @@
 
             document.getElementById("streak-count").innerText = userData.streak || 0;
             document.getElementById("ads-count").innerText = `${adsgramCount}/${PROVIDER_AD_LIMIT}`;
-            const adsgramEl = document.getElementById("adsgram-count");
-            const monetagEl = document.getElementById("monetag-count");
-            if (adsgramEl) adsgramEl.textContent = `${adsgramCount}/${PROVIDER_AD_LIMIT}`;
-            if (monetagEl) monetagEl.textContent = `${monetagCount}/${PROVIDER_AD_LIMIT}`;
+            document.getElementById("adsgram-count").textContent = `${adsgramCount}/${PROVIDER_AD_LIMIT}`;
+            document.getElementById("monetag-count").textContent = `${monetagCount}/${PROVIDER_AD_LIMIT}`;
 
-            const spinsLeft = userData.spins_left ?? 0;
-            document.getElementById("spins-left").innerText = `${spinsLeft}`;
-
+            document.getElementById("spins-left").innerText = `${userData.spins_left ?? 0}`;
             const adsTotal = userData.ads_watched_total ?? (userData.ads_watched_today || 0);
             const refsTotal = userData.ref_count || 0;
-            const adsProgEl = document.getElementById("ads-spin-progress");
-            const refsProgEl = document.getElementById("refs-spin-progress");
-            if (adsProgEl) adsProgEl.innerText = `${adsTotal % 5}/5 ads → +1 Spin`;
-            if (refsProgEl) refsProgEl.innerText = `${refsTotal % 3}/3 refs → +1 Spin`;
+            document.getElementById("ads-spin-progress").innerText = `${adsTotal % 5}/5 ads → +1 Spin`;
+            document.getElementById("refs-spin-progress").innerText = `${refsTotal % 3}/3 refs → +1 Spin`;
 
             document.getElementById("ref-link").value = `https://t.me/${BOT_USERNAME}/app?startapp=${userData._id}`;
             document.getElementById("ref-count").innerText = userData.ref_count || 0;
@@ -505,9 +474,9 @@
             rewards.forEach((r, idx) => {
                 const active = idx === ((userData.streak || 0) % 7);
                 container.innerHTML += `
-                    <div class="p-1.5 rounded-lg ${active ? 'bg-zinc-900 text-white' : 'bg-gray-100 text-gray-500'}">
-                        <div class="text-[10px]">Day ${idx + 1}</div>
-                        <div class="font-bold text-xs">$${r}</div>
+                    <div class="p-1.5 rounded-xl ${active ? 'bg-emerald-500 text-zinc-950 font-bold' : 'bg-white/5 text-zinc-400'}">
+                        <div class="text-[10px]">D${idx + 1}</div>
+                        <div class="text-xs">$${r}</div>
                     </div>
                 `;
             });
@@ -529,51 +498,32 @@
         }
 
         async function watchProviderAd(provider) {
-            if (!userData) return;
-
             const isAdsgram = provider === "adsgram";
-            const currentCount = isAdsgram
-                ? (userData.adsgram_watched_today || 0)
-                : (userData.monetag_watched_today || 0);
-
+            const currentCount = isAdsgram ? (userData.adsgram_watched_today || 0) : (userData.monetag_watched_today || 0);
             if (currentCount >= PROVIDER_AD_LIMIT) {
                 showToast(`${isAdsgram ? "AdsGram" : "Monetag"} limit reached (${PROVIDER_AD_LIMIT}/${PROVIDER_AD_LIMIT})`);
                 return;
             }
-
             try {
                 if (isAdsgram) {
                     const controller = getAdsgramController();
-                    if (!controller) {
-                        showToast("AdsGram SDK not ready.");
-                        return;
-                    }
+                    if (!controller) return showToast("AdsGram SDK not ready.");
                     await controller.show();
                 } else {
                     const monetagFn = window[`show_${MONETAG_ZONE_ID}`];
-                    if (typeof monetagFn !== "function") {
-                        showToast("Monetag SDK not ready.");
-                        return;
-                    }
+                    if (typeof monetagFn !== "function") return showToast("Monetag SDK not ready.");
                     await monetagFn();
                 }
-
                 const res = await apiCall("/api/ad-reward", { provider });
-
                 userData.balance = (userData.balance || 0) + res.reward;
                 userData.adsgram_watched_today = res.adsgram_watched_today ?? userData.adsgram_watched_today;
                 userData.monetag_watched_today = res.monetag_watched_today ?? userData.monetag_watched_today;
-                userData.ads_watched_today = res.ads_watched_today ?? ((userData.ads_watched_today || 0) + 1);
                 userData.ads_watched_total = (userData.ads_watched_total || 0) + 1;
-                if (typeof res.spins_left === "number") {
-                    userData.spins_left = res.spins_left;
-                }
-
+                if (typeof res.spins_left === "number") userData.spins_left = res.spins_left;
                 updateUI();
                 addNotification("Ad Reward", `Earned +$${Number(res.reward).toFixed(2)} from ${isAdsgram ? "AdsGram" : "Monetag"}.`);
                 showToast(`+$${Number(res.reward).toFixed(2)} added!`);
             } catch (err) {
-                console.log("Ad error:", err);
                 showToast((err && err.message) ? err.message : "Ad not completed or unavailable.");
             }
         }
@@ -587,6 +537,49 @@
                     loadUser();
                 } catch (e) { tg.showAlert(e.message); }
             }, 4000);
+        }
+
+        async function loadTasks() {
+            try {
+                const data = await apiCall("/api/tasks");
+                const box = document.getElementById("dynamic-tasks-list");
+                if (!box) return;
+                const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+                if (!tasks.length) {
+                    box.innerHTML = `<p class="text-xs text-zinc-500 text-center py-2">No extra tasks right now.</p>`;
+                    return;
+                }
+                box.innerHTML = tasks.map(t => `
+                    <div class="flex justify-between items-center gap-3 border-t border-white/10 pt-3.5">
+                        <div class="min-w-0">
+                            <span class="inline-block text-[11px] bg-amber-400/20 text-amber-300 font-bold px-2 py-0.5 rounded">+$${Number(t.reward || 0).toFixed(2)}</span>
+                            <h4 class="font-bold text-sm text-white mt-1 truncate">${t.title || "Task"}</h4>
+                            <p class="text-[11px] text-zinc-400">${(t.task_type || "link").replace("_", " ")}</p>
+                        </div>
+                        <button type="button" ${t.claimed ? "disabled" : ""} onclick="startDynamicTask('${t.id}', '${encodeURIComponent(t.url || "")}', ${Number(t.wait_seconds || 5)})"
+                            class="px-4 py-2 rounded-2xl text-xs font-extrabold shrink-0 ${t.claimed ? 'bg-white/10 text-zinc-500' : 'bg-white text-zinc-950'}">
+                            ${t.claimed ? "Claimed" : "Start"}
+                        </button>
+                    </div>
+                `).join("");
+            } catch (e) {
+                console.error("loadTasks error:", e);
+            }
+        }
+
+        function startDynamicTask(taskId, encodedUrl, waitSeconds) {
+            const url = decodeURIComponent(encodedUrl || "");
+            if (!url) return showToast("Invalid task link.");
+            if (url.includes("t.me/") || url.startsWith("tg://")) tg.openTelegramLink(url);
+            else tg.openLink(url);
+            showToast(`Complete task & wait ${waitSeconds || 5}s...`);
+            setTimeout(async () => {
+                try {
+                    const res = await apiCall("/api/tasks/claim", { task_id: taskId });
+                    showToast(`+$${Number(res.reward).toFixed(2)} claimed!`);
+                    await loadUser();
+                } catch (e) { showToast(e.message); }
+            }, (waitSeconds || 5) * 1000);
         }
 
         async function spinWheel() {
@@ -608,8 +601,7 @@
         }
 
         function copyRefLink() {
-            const input = document.getElementById("ref-link");
-            navigator.clipboard.writeText(input.value);
+            navigator.clipboard.writeText(document.getElementById("ref-link").value);
             tg.showAlert("Invite link copied!");
         }
 
@@ -621,13 +613,11 @@
         function selectMethod(method, btn) {
             selectedMethod = method;
             document.querySelectorAll(".method-btn").forEach(b => {
-                b.className = "method-btn border border-gray-200 py-3 rounded-xl text-xs font-bold";
+                b.className = "method-btn border border-white/10 bg-black/25 text-zinc-300 py-3 rounded-2xl text-xs font-bold";
             });
-            btn.className = "method-btn border-2 border-emerald-500 bg-emerald-50 py-3 rounded-xl text-xs font-bold";
-
+            btn.className = "method-btn border border-emerald-400 bg-emerald-500/20 text-emerald-200 py-3 rounded-2xl text-xs font-bold";
             const addrInput = document.getElementById("withdraw-address");
             const addrLabel = document.getElementById("address-label");
-
             if (method === "USDT TRC20") {
                 addrLabel.innerText = "USDT (TRC20) WALLET ADDRESS";
                 addrInput.placeholder = "Enter TRC20 wallet address (starts with T...)";
@@ -637,7 +627,7 @@
             } else if (method === "Bitcoin (BTC)") {
                 addrLabel.innerText = "BITCOIN (BTC) WALLET ADDRESS";
                 addrInput.placeholder = "Enter BTC wallet address (1..., 3..., or bc1...)";
-            } else if (method === "TRON (TRX)") {
+            } else {
                 addrLabel.innerText = "TRON (TRX) WALLET ADDRESS";
                 addrInput.placeholder = "Enter TRX wallet address (starts with T...)";
             }
@@ -652,9 +642,37 @@
                 tg.showAlert("Withdrawal request submitted!");
                 document.getElementById("withdraw-amount").value = "";
                 document.getElementById("withdraw-address").value = "";
-                loadUser();
+                await loadUser();
+            } catch (e) { tg.showAlert(e.message); }
+        }
+
+        async function loadWithdrawHistory() {
+            try {
+                const data = await apiCall("/api/withdrawals/history");
+                const box = document.getElementById("withdraw-history-list");
+                if (!box) return;
+                const rows = Array.isArray(data.withdrawals) ? data.withdrawals : [];
+                if (!rows.length) {
+                    box.innerHTML = `<p class="text-zinc-500 text-center py-4">No withdrawals yet.</p>`;
+                    return;
+                }
+                const badge = {
+                    approved: "bg-emerald-500/20 text-emerald-300",
+                    rejected: "bg-rose-500/20 text-rose-300",
+                    pending: "bg-amber-400/20 text-amber-300"
+                };
+                box.innerHTML = rows.map(w => `
+                    <div class="p-3 rounded-2xl bg-black/30 border border-white/5 space-y-1">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-white">$${Number(w.amount).toFixed(2)} • ${w.method}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badge[w.status] || badge.pending}">${w.status}</span>
+                        </div>
+                        <p class="text-zinc-400 break-all">${w.address}</p>
+                        <p class="text-[10px] text-zinc-500">${w.created_at || ""}</p>
+                    </div>
+                `).join("");
             } catch (e) {
-                tg.showAlert(e.message);
+                console.error("loadWithdrawHistory error:", e);
             }
         }
 
@@ -662,13 +680,13 @@
             document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
             const targetTab = document.getElementById(`tab-${tab}`);
             if (targetTab) targetTab.classList.add("active");
-            
-            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("text-white"));
+
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("text-emerald-400"));
             const activeNav = document.getElementById(`nav-${tab}`);
-            if (activeNav) activeNav.classList.add("text-white");
-            
+            if (activeNav) activeNav.classList.add("text-emerald-400");
+
             if (tab === "tasks") loadTasks();
-            
+            if (tab === "wallet") loadWithdrawHistory();
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
@@ -677,22 +695,15 @@
                 const res = await apiCall("/api/notifications");
                 if (Array.isArray(res.notifications)) {
                     notifications = res.notifications;
-                    if (markRead) {
-                        notifications = notifications.map(n => ({ ...n, unread: false }));
-                    }
+                    if (markRead) notifications = notifications.map(n => ({ ...n, unread: false }));
                 }
                 renderNotifications();
-            } catch (e) {
-                console.error("Notification fetch error:", e);
-                renderNotifications();
-            }
+            } catch (e) { renderNotifications(); }
         }
 
         function addNotification(title, message) {
             notifications.unshift({
-                id: Date.now(),
-                title,
-                message,
+                id: Date.now(), title, message,
                 time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
                 unread: true
             });
@@ -704,29 +715,24 @@
             const listEl = document.getElementById("notif-list");
             const dotEl = document.getElementById("notif-dot");
             if (!listEl || !dotEl) return;
-
-            const hasUnread = notifications.some(n => n.unread);
-            dotEl.classList.toggle("hidden", !hasUnread);
-
-            if (notifications.length === 0) {
-                listEl.innerHTML = `<p class="text-gray-400 text-center py-6">No notifications yet.</p>`;
+            dotEl.classList.toggle("hidden", !notifications.some(n => n.unread));
+            if (!notifications.length) {
+                listEl.innerHTML = `<p class="text-zinc-500 text-center py-6">No notifications yet.</p>`;
                 return;
             }
-
             listEl.innerHTML = notifications.map(n => `
-                <div class="p-3 rounded-xl border ${n.unread ? 'bg-emerald-50/60 border-emerald-200' : 'bg-gray-50 border-gray-100'}">
+                <div class="p-3 rounded-2xl border ${n.unread ? 'bg-emerald-500/10 border-emerald-400/30' : 'bg-white/5 border-white/5'}">
                     <div class="flex justify-between items-start gap-2">
-                        <p class="font-bold text-gray-900">${n.title}</p>
-                        <span class="text-[10px] text-gray-400 shrink-0">${n.time || ""}</span>
+                        <p class="font-bold text-white">${n.title}</p>
+                        <span class="text-[10px] text-zinc-500 shrink-0">${n.time || ""}</span>
                     </div>
-                    <p class="text-gray-600 mt-1">${n.message}</p>
+                    <p class="text-zinc-300 mt-1">${n.message}</p>
                 </div>
             `).join("");
         }
 
         async function openNotifications() {
             const modal = document.getElementById("notif-modal");
-            if (!modal) return;
             modal.classList.remove("hidden");
             modal.classList.add("flex");
             await fetchNotifications(true);
@@ -735,7 +741,6 @@
         function closeNotifications(event) {
             if (event && event.target !== event.currentTarget) return;
             const modal = document.getElementById("notif-modal");
-            if (!modal) return;
             modal.classList.add("hidden");
             modal.classList.remove("flex");
         }
@@ -743,11 +748,7 @@
         async function clearNotifications() {
             notifications = [];
             renderNotifications();
-            try {
-                await apiCall("/api/notifications/clear");
-            } catch (e) {
-                console.error("Clear notifications error:", e);
-            }
+            try { await apiCall("/api/notifications/clear"); } catch (e) {}
         }
 
         loadUser();
