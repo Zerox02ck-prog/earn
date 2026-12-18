@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EarnX Admin Panel</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 p-4 space-y-4">
+  <div class="flex items-center justify-between">
+    <h1 class="text-lg font-bold">EarnX Admin Panel</h1>
+    <button onclick="refreshAll()" class="bg-emerald-600 px-3 py-1.5 rounded-lg text-xs font-bold">Refresh</button>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 text-xs">
+    <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+      <p class="text-zinc-400">Total Users</p>
+      <p id="stat-users" class="text-xl font-extrabold mt-1">-</p>
+    </div>
+    <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+      <p class="text-zinc-400">Pending Withdrawals</p>
+      <p id="stat-pending" class="text-xl font-extrabold text-amber-400 mt-1">-</p>
+    </div>
+    <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+      <p class="text-zinc-400">Approved Withdrawals</p>
+      <p id="stat-approved" class="text-xl font-extrabold text-emerald-400 mt-1">-</p>
+    </div>
+    <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+      <p class="text-zinc-400">Total Balances</p>
+      <p id="stat-balance" class="text-xl font-extrabold mt-1">-</p>
+    </div>
+  </div>
+
+  <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
+    <h2 class="font-bold text-sm">Balance Adjust</h2>
+    <div class="grid grid-cols-2 gap-2">
+      <input id="adj-uid" type="number" placeholder="User ID" class="bg-zinc-800 p-2 rounded-lg text-xs" />
+      <input id="adj-amt" type="number" step="0.01" placeholder="+0.50 or -0.50" class="bg-zinc-800 p-2 rounded-lg text-xs" />
+    </div>
+    <button onclick="adjustBalance()" class="w-full bg-indigo-600 py-2 rounded-lg text-xs font-bold">Apply Balance</button>
+  </div>
+
+  <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
+    <h2 class="font-bold text-sm">Broadcast Message</h2>
+    <textarea id="bc-msg" rows="2" placeholder="Announcement text..." class="w-full bg-zinc-800 p-2 rounded-lg text-xs"></textarea>
+    <button onclick="sendBroadcast()" class="w-full bg-zinc-700 py-2 rounded-lg text-xs font-bold">Send Broadcast</button>
+  </div>
+
+  <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
+    <h2 class="font-bold text-sm">Pending Withdrawals</h2>
+    <div id="wd-list" class="space-y-2 text-xs">Loading...</div>
+  </div>
+
+  <script>
+    const API_URL = "https://earn-mowv.onrender.com";
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    async function adminCall(path, body = null) {
+      const res = await fetch(`${API_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": tg.initData },
+        body: body ? JSON.stringify(body) : null
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Request failed");
+      return data;
+    }
+
+    async function refreshAll() {
+      try {
+        const stats = await adminCall("/api/admin/stats");
+        document.getElementById("stat-users").textContent = stats.total_users;
+        document.getElementById("stat-pending").textContent = stats.pending_withdrawals;
+        document.getElementById("stat-approved").textContent = stats.approved_withdrawals;
+        document.getElementById("stat-balance").textContent = `$${stats.total_user_balance.toFixed(2)}`;
+
+        const wd = await adminCall("/api/admin/withdrawals");
+        const box = document.getElementById("wd-list");
+        if (!wd.withdrawals.length) {
+          box.innerHTML = `<p class="text-zinc-400">No pending withdrawals.</p>`;
+          return;
+        }
+        box.innerHTML = wd.withdrawals.map(w => `
+          <div class="p-3 rounded-lg bg-zinc-800 space-y-1">
+            <div class="flex justify-between font-bold">
+              <span>${w.user_name} (${w.user_id})</span>
+              <span class="text-emerald-400">$${w.amount.toFixed(2)}</span>
+            </div>
+            <p class="text-zinc-400">${w.method} • <span class="break-all">${w.address}</span></p>
+            <p class="text-[11px] text-zinc-500">Bot approve: /approve ${w.id}</p>
+          </div>
+        `).join("");
+      } catch (e) {
+        tg.showAlert(e.message);
+      }
+    }
+
+    async function adjustBalance() {
+      const user_id = parseInt(document.getElementById("adj-uid").value, 10);
+      const amount = parseFloat(document.getElementById("adj-amt").value);
+      if (!user_id || Number.isNaN(amount)) return tg.showAlert("Enter User ID and Amount");
+      try {
+        await adminCall("/api/admin/balance", { user_id, amount });
+        tg.showAlert("Balance updated!");
+        refreshAll();
+      } catch (e) { tg.showAlert(e.message); }
+    }
+
+    async function sendBroadcast() {
+      const message = document.getElementById("bc-msg").value.trim();
+      if (!message) return tg.showAlert("Enter message");
+      try {
+        const res = await adminCall("/api/admin/broadcast", { message });
+        tg.showAlert(`Sent: ${res.sent}, Failed: ${res.failed}`);
+        document.getElementById("bc-msg").value = "";
+      } catch (e) { tg.showAlert(e.message); }
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
