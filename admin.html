@@ -18,6 +18,25 @@
       <p class="text-zinc-400">Total Users</p>
       <p id="stat-users" class="text-xl font-extrabold mt-1">-</p>
     </div>
+
+    <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
+      <h2 class="font-bold text-sm">Add New Task</h2>
+      <input id="task-title" type="text" placeholder="Title (e.g. Subscribe Our YouTube)" class="w-full bg-zinc-800 p-2 rounded-lg text-xs" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="task-type" class="bg-zinc-800 p-2 rounded-lg text-xs">
+          <option value="telegram_join">Telegram Channel Join</option>
+          <option value="facebook_follow">Facebook Page Follow</option>
+          <option value="youtube_subscribe">YouTube Subscribe</option>
+          <option value="custom_link">Custom Link</option>
+        </select>
+        <input id="task-reward" type="number" step="0.01" value="0.10" placeholder="Reward ($)" class="bg-zinc-800 p-2 rounded-lg text-xs" />
+      </div>
+      <input id="task-url" type="text" placeholder="URL (https://t.me/..., https://facebook.com/..., https://youtube.com/...)" class="w-full bg-zinc-800 p-2 rounded-lg text-xs" />
+      <input id="task-channel" type="text" placeholder="Telegram username (optional, e.g. @EarnXInstant)" class="w-full bg-zinc-800 p-2 rounded-lg text-xs" />
+      <button onclick="createTask()" class="w-full bg-emerald-600 py-2 rounded-lg text-xs font-bold">Add Task</button>
+      <div id="admin-task-list" class="space-y-2 text-xs pt-2"></div>
+    </div>
+    
     <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
       <p class="text-zinc-400">Pending Withdrawals</p>
       <p id="stat-pending" class="text-xl font-extrabold text-amber-400 mt-1">-</p>
@@ -76,6 +95,8 @@
         document.getElementById("stat-approved").textContent = stats.approved_withdrawals;
         document.getElementById("stat-balance").textContent = `$${stats.total_user_balance.toFixed(2)}`;
 
+        await loadAdminTasks();
+        
         const wd = await adminCall("/api/admin/withdrawals");
         const box = document.getElementById("wd-list");
         if (!wd.withdrawals.length) {
@@ -115,6 +136,53 @@
         const res = await adminCall("/api/admin/broadcast", { message });
         tg.showAlert(`Sent: ${res.sent}, Failed: ${res.failed}`);
         document.getElementById("bc-msg").value = "";
+      } catch (e) { tg.showAlert(e.message); }
+    }
+
+    async function createTask() {
+      const title = document.getElementById("task-title").value.trim();
+      const task_type = document.getElementById("task-type").value;
+      const reward = parseFloat(document.getElementById("task-reward").value);
+      const url = document.getElementById("task-url").value.trim();
+      const channel_username = document.getElementById("task-channel").value.trim() || null;
+      if (!title || !url || !reward) return tg.showAlert("Fill title, URL, and reward");
+      try {
+        await adminCall("/api/admin/tasks/create", { title, task_type, reward, url, channel_username, wait_seconds: 5 });
+        tg.showAlert("Task added!");
+        document.getElementById("task-title").value = "";
+        document.getElementById("task-url").value = "";
+        document.getElementById("task-channel").value = "";
+        loadAdminTasks();
+      } catch (e) { tg.showAlert(e.message); }
+    }
+    
+    async function loadAdminTasks() {
+      try {
+        const data = await adminCall("/api/tasks");
+        const box = document.getElementById("admin-task-list");
+        if (!box) return;
+        if (!data.tasks.length) {
+          box.innerHTML = `<p class="text-zinc-400">No active tasks.</p>`;
+          return;
+        }
+        box.innerHTML = data.tasks.map(t => `
+          <div class="flex items-center justify-between bg-zinc-800 p-2.5 rounded-lg gap-2">
+            <div class="min-w-0">
+              <p class="font-bold truncate">${t.title} (+$${t.reward.toFixed(2)})</p>
+              <p class="text-zinc-400 truncate">${t.task_type} • ${t.url}</p>
+            </div>
+            <button onclick="deleteTask('${t.id}')" class="bg-red-600 px-2.5 py-1 rounded text-[11px] font-bold shrink-0">Delete</button>
+          </div>
+        `).join("");
+      } catch (e) {
+        console.error("loadAdminTasks error:", e);
+      }
+    }
+    
+    async function deleteTask(task_id) {
+      try {
+        await adminCall("/api/admin/tasks/delete", { task_id });
+        loadAdminTasks();
       } catch (e) { tg.showAlert(e.message); }
     }
 
