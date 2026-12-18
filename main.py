@@ -902,3 +902,23 @@ async def claim_task(authorization: str = Header(...), req: TaskClaimReq = ...):
     await users_col.update_one({"_id": user_id}, {"$inc": {"balance": reward}})
     await push_notification(user_id, "Task Completed", f"Earned +${reward:.2f} from {task.get('title')}")
     return {"reward": reward}
+
+@app.post("/api/withdrawals/history")
+async def withdrawal_history(authorization: str = Header(...)):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+
+    cursor = withdrawals_col.find({"user_id": user_id}).sort("created_at", -1).limit(25)
+    items = []
+    async for w in cursor:
+        created = w.get("created_at")
+        date_str = created.strftime("%Y-%m-%d %H:%M") if created else ""
+        items.append({
+            "id": str(w["_id"]),
+            "method": w.get("method", "Crypto"),
+            "amount": float(w.get("amount", 0)),
+            "address": w.get("address", ""),
+            "status": w.get("status", "pending"),
+            "created_at": date_str,
+        })
+    return {"withdrawals": items}
