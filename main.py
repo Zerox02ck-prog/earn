@@ -748,19 +748,69 @@ def verify_admin(authorization: str):
 @app.post("/api/admin/stats")
 async def admin_stats(authorization: str = Header(...)):
     verify_admin(authorization)
+
     total_users = await users_col.count_documents({})
     pending_wd = await withdrawals_col.count_documents({"status": "pending"})
     approved_wd = await withdrawals_col.count_documents({"status": "approved"})
 
-    pipeline = [{"$group": {"_id": None, "total_balance": {"$sum": "$balance"}}}]
-    agg = await users_col.aggregate(pipeline).to_list(length=1)
-    total_balance = float(agg[0]["total_balance"]) if agg else 0.0
+    totals_pipeline = [
+        {
+            "$group": {
+                "_id": None,
+                "total_balance": {"$sum": {"$ifNull": ["$balance", 0]}},
+                "total_watched_ads": {"$sum": {"$ifNull": ["$ads_watched_total", 0]}},
+                "total_referrals": {"$sum": {"$ifNull": ["$ref_count", 0]}},
+            }
+        }
+    ]
+    agg = await users_col.aggregate(totals_pipeline).to_list(length=1)
+    totals = agg[0] if agg else {}
+
+    top_ads_cursor = (
+        users_col.find(
+            {"ads_watched_total": {"$gt": 0}},
+            {"name": 1, "ads_watched_total": 1, "ads_watched_today": 1}
+        )
+        .sort([("ads_watched_total", -1), ("_id", 1)])
+        .limit(10)
+    )
+    top_ad_watchers = [
+        {
+            "user_id": u["_id"],
+            "name": u.get("name") or "User",
+            "ads_total": int(u.get("ads_watched_total", 0) or 0),
+            "ads_today": int(u.get("ads_watched_today", 0) or 0),
+        }
+        async for u in top_ads_cursor
+    ]
+
+    top_refs_cursor = (
+        users_col.find(
+            {"ref_count": {"$gt": 0}},
+            {"name": 1, "ref_count": 1, "ref_earned": 1}
+        )
+        .sort([("ref_count", -1), ("ref_earned", -1), ("_id", 1)])
+        .limit(10)
+    )
+    top_referrers = [
+        {
+            "user_id": u["_id"],
+            "name": u.get("name") or "User",
+            "ref_count": int(u.get("ref_count", 0) or 0),
+            "ref_earned": float(u.get("ref_earned", 0) or 0),
+        }
+        async for u in top_refs_cursor
+    ]
 
     return {
         "total_users": total_users,
         "pending_withdrawals": pending_wd,
         "approved_withdrawals": approved_wd,
-        "total_user_balance": round(total_balance, 2),
+        "total_user_balance": round(float(totals.get("total_balance", 0) or 0), 2),
+        "total_watched_ads": int(totals.get("total_watched_ads", 0) or 0),
+        "total_referrals": int(totals.get("total_referrals", 0) or 0),
+        "top_ad_watchers": top_ad_watchers,
+        "top_referrers": top_referrers,
     }
 
 @app.post("/api/admin/withdrawals")
