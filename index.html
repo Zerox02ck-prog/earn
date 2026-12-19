@@ -399,7 +399,7 @@
             const el = document.getElementById("loading-screen");
             if (el) el.classList.add("hide");
         }
-        setTimeout(hideLoadingScreen, 4500);
+        setTimeout(hideLoadingScreen, 12000);
 
         function showToast(msg) {
             const el = document.getElementById("toast-banner");
@@ -422,7 +422,13 @@
             return data;
         }
 
+        const loadingFallbackTimer = setTimeout(() => {
+            setLoadingStatus("Still waking up... opening app");
+            hideLoadingScreen();
+        }, 12000);
+
         async function loadUser() {
+            setLoadingStatus("Connecting to EarnX...");
             try {
                 userData = await apiCall("/api/init");
                 updateUI();
@@ -434,11 +440,13 @@
             } catch (e) {
                 console.error("loadUser error:", e);
                 document.getElementById("user-name").textContent = "Error loading";
+                showToast("Server is waking up. Pull to refresh or retry.");
             } finally {
+                clearTimeout(loadingFallbackTimer);
                 hideLoadingScreen();
             }
         }
-
+        
         function updateUI() {
             const name = userData.name || "User";
             document.getElementById("user-name").innerText = name;
@@ -751,6 +759,40 @@
             try { await apiCall("/api/notifications/clear"); } catch (e) {}
         }
 
+        function setLoadingStatus(text) {
+            const sub = document.querySelector("#loading-screen p");
+            if (sub) sub.textContent = text;
+        }
+
+        async function apiCall(endpoint, body = null, retries = 2) {
+            const options = {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": tg.initData }
+            };
+            if (body) options.body = JSON.stringify(body);
+
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const res = await fetch(`${API_URL}${endpoint}`, options);
+                    if ([502, 503, 504].includes(res.status) && attempt < retries) {
+                        setLoadingStatus("Waking up server...");
+                        await new Promise(r => setTimeout(r, 2500));
+                        continue;
+                    }
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || "Error");
+                    return data;
+                } catch (err) {
+                    if (attempt < retries) {
+                        setLoadingStatus("Reconnecting...");
+                        await new Promise(r => setTimeout(r, 2500));
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+        
         loadUser();
     </script>
 </body>
