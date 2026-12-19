@@ -49,6 +49,14 @@
       <p class="text-zinc-400">Total Balances</p>
       <p id="stat-balance" class="text-xl font-extrabold mt-1">-</p>
     </div>
+    <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+      <p class="text-zinc-400">Total Watched Ads</p>
+      <p id="stat-ads" class="text-xl font-extrabold text-sky-400 mt-1">-</p>
+    </div>
+    <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
+      <p class="text-zinc-400">Total Referrals</p>
+      <p id="stat-refs" class="text-xl font-extrabold text-fuchsia-400 mt-1">-</p>
+    </div>
   </div>
 
   <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
@@ -66,6 +74,16 @@
     <button onclick="sendBroadcast()" class="w-full bg-zinc-700 py-2 rounded-lg text-xs font-bold">Send Broadcast</button>
   </div>
 
+  <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
+    <h2 class="font-bold text-sm">Top Ad Watchers</h2>
+    <div id="top-ads-list" class="space-y-1.5 text-xs">Loading...</div>
+  </div>
+
+  <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
+    <h2 class="font-bold text-sm">Top Referrers</h2>
+    <div id="top-refs-list" class="space-y-1.5 text-xs">Loading...</div>
+  </div>
+  
   <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
     <h2 class="font-bold text-sm">Pending Withdrawals</h2>
     <div id="wd-list" class="space-y-2 text-xs">Loading...</div>
@@ -94,7 +112,35 @@
         document.getElementById("stat-pending").textContent = stats.pending_withdrawals;
         document.getElementById("stat-approved").textContent = stats.approved_withdrawals;
         document.getElementById("stat-balance").textContent = `$${stats.total_user_balance.toFixed(2)}`;
+        document.getElementById("stat-ads").textContent = stats.total_watched_ads ?? 0;
+        document.getElementById("stat-refs").textContent = stats.total_referrals ?? 0;
 
+        const adsBox = document.getElementById("top-ads-list");
+        const topAds = stats.top_ad_watchers || [];
+        if (adsBox) {
+          adsBox.innerHTML = topAds.length
+            ? topAds.map((u, i) => `
+                <div class="flex items-center justify-between bg-zinc-800/80 px-3 py-2 rounded-lg">
+                  <span class="truncate"><b>#${i + 1}</b> ${u.name} <span class="text-zinc-500">(${u.user_id})</span></span>
+                  <span class="text-sky-400 font-bold shrink-0">${u.ads_total} ads <span class="text-zinc-400 font-normal">(${u.ads_today} today)</span></span>
+                </div>
+              `).join("")
+            : `<p class="text-zinc-500">No ad data yet.</p>`;
+        }
+
+        const refsBox = document.getElementById("top-refs-list");
+        const topRefs = stats.top_referrers || [];
+        if (refsBox) {
+          refsBox.innerHTML = topRefs.length
+            ? topRefs.map((u, i) => `
+                <div class="flex items-center justify-between bg-zinc-800/80 px-3 py-2 rounded-lg">
+                  <span class="truncate"><b>#${i + 1}</b> ${u.name} <span class="text-zinc-500">(${u.user_id})</span></span>
+                  <span class="text-fuchsia-400 font-bold shrink-0">${u.ref_count} refs <span class="text-zinc-400 font-normal">($${Number(u.ref_earned).toFixed(2)})</span></span>
+                </div>
+              `).join("")
+            : `<p class="text-zinc-500">No referral data yet.</p>`;
+        }
+        
         await loadAdminTasks();
         
         const wd = await adminCall("/api/admin/withdrawals");
