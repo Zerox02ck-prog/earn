@@ -972,3 +972,7 @@ async def withdrawal_history(authorization: str = Header(...)):
             "created_at": date_str,
         })
     return {"withdrawals": items}
+    
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "earnX"}
