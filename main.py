@@ -170,10 +170,10 @@ async def process_withdrawal_approval(wd_id: str) -> tuple[bool, str]:
     masked = mask_user_display(user_name, user_id)
     payout_body = (
         f"👤 User: <b>{masked}</b>\n"
-        f"📌 Status: <b>SUCCESS</b>\n"
+        f"⏳ Status: <b>SUCCESS</b>\n"
         f"💳 Method: <b>{method}</b>\n"
         f"💵 Amount: <b>${amount:.2f}</b>\n"
-        f"🧾 Request ID: <code>{wd_id}</code>"
+        f"🆔 Request ID: <code>{wd_id}</code>"
     )
 
     await push_notification(user_id, "Withdrawal Approved", f"${amount:.2f} via {method} has been sent.")
@@ -188,7 +188,7 @@ async def process_withdrawal_approval(wd_id: str) -> tuple[bool, str]:
     )
     await send_tg_message(
         PAYOUT_CHANNEL_ID,
-        f"💸 <b>Withdrawal Paid</b>\n\n{payout_body}",
+        f"✅ <b>Withdrawal Paid</b>\n\n{payout_body}",
     )
     return True, f"Approved ${amount:.2f} for user {user_id}."
 
@@ -688,10 +688,10 @@ async def request_withdraw(authorization: str = Header(...), req: WithdrawReq = 
     masked = mask_user_display(user_name, user_id)
     masked_body = (
         f"👤 User: <b>{masked}</b>\n"
-        f"📌 Status: <b>PENDING</b>\n"
+        f"⏳ Status: <b>PENDING</b>\n"
         f"💳 Method: <b>{req.method}</b>\n"
         f"💵 Amount: <b>${amount:.2f}</b>\n"
-        f"🧾 Request ID: <code>{wid}</code>"
+        f"🆔 Request ID: <code>{wid}</code>"
     )
 
     keyboard = InlineKeyboardMarkup([
@@ -714,14 +714,14 @@ async def request_withdraw(authorization: str = Header(...), req: WithdrawReq = 
 
     await send_tg_message(
         user_id,
-        f"⏳ <b>Withdrawal Request Submitted</b>\n\n"
+        f"💸 <b>Withdrawal Request Submitted</b>\n\n"
         f"{masked_body}\n\n"
-        f"🕒 ඔබගේ withdrawal එක ලැබෙන්න <b>දින 3–4ක්</b> ගතවිය හැක.",
+        f"🕒 It may take <b>3–4 days</b> for your withdrawal to be received.",
     )
 
     await send_tg_message(
         PAYOUT_CHANNEL_ID,
-        f"📤 <b>New Withdrawal Request</b>\n\n{masked_body}",
+        f"💸 <b>New Withdrawal Request</b>\n\n{masked_body}",
     )
 
     return {"status": "submitted", "request_id": wid}
