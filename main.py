@@ -768,7 +768,7 @@ async def list_tasks(authorization: str = Header(...)):
         claimed_ids.add(str(c["task_id"]))
 
     items = []
-    async for t in tasks_col.find({"active": True}).sort("created_at", -1):
+    async for t in tasks_col.find({"active": {"$ne": False}}).sort("created_at", -1):
         tid = str(t["_id"])
         items.append({
             "id": tid,
