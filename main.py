@@ -53,6 +53,14 @@ SPIN_WEIGHTS = [92.0, 4.5, 1.8, 0.9, 0.45, 0.2, 0.1, 0.05]
 bot = Bot(token=BOT_TOKEN)
 TaskType = Literal["telegram_join", "facebook_follow", "youtube_subscribe", "custom_link"]
 
+MILESTONE_TASKS = [
+    {"id": "ref_10", "title": "Invite 10 Friends", "type": "ref", "target": 10, "reward": 0.05},
+    {"id": "ref_20", "title": "Invite 20 Friends", "type": "ref", "target": 20, "reward": 0.10},
+    {"id": "ref_50", "title": "Invite 50 Friends", "type": "ref", "target": 50, "reward": 0.50},
+    {"id": "ads_100", "title": "Watch 100 Ads", "type": "ads", "target": 100, "reward": 0.01},
+    {"id": "ads_500", "title": "Watch 500 Ads", "type": "ads", "target": 500, "reward": 0.05},
+    {"id": "ads_1000", "title": "Watch 1000 Ads", "type": "ads", "target": 1000, "reward": 0.10},
+]
 
 # ================= MODELS =================
 class AdRewardReq(BaseModel):
@@ -100,6 +108,8 @@ class AdminUserNotifyReq(BaseModel):
     user_id: int
     message: str
 
+class MilestoneClaimReq(BaseModel):
+    milestone_id: str
 
 # ================= HELPERS =================
 def today_str_utc() -> str:
@@ -424,6 +434,7 @@ async def init_user(authorization: str = Header(...)):
             "ref_earned": 0.0,
             "total_withdrawn": 0.0,
             "pending_withdrawal": 0.0,
+            "claimed_milestones": [],
         }
         await users_col.insert_one(user)
     else:
@@ -493,7 +504,7 @@ async def daily_checkin(authorization: str = Header(...)):
     if user.get("last_checkin") == today:
         raise HTTPException(status_code=400, detail="Already claimed today!")
 
-    rewards = [0.01, 0.03, 0.05, 0.08, 0.10, 0.20, 0.30]
+    rewards = [0.001, 0.003, 0.005, 0.008, 0.01, 0.02, 0.02]
     current_streak = int(user.get("streak", 0) or 0)
     reward = rewards[current_streak % 7]
     new_streak = (current_streak % 7) + 1
@@ -502,9 +513,8 @@ async def daily_checkin(authorization: str = Header(...)):
         {"_id": user_id},
         {"$inc": {"balance": reward}, "$set": {"streak": new_streak, "last_checkin": today}},
     )
-    await push_notification(user_id, "Daily Check-in", f"Claimed +${reward:.2f} streak bonus!")
+    await push_notification(user_id, "Daily Check-in", f"Claimed +${reward:.3f} streak bonus!")
     return {"reward": reward, "new_streak": new_streak}
-
 
 @app.post("/api/ad-reward")
 async def ad_reward(authorization: str = Header(...), req: Optional[AdRewardReq] = None):
@@ -813,6 +823,60 @@ async def claim_task(authorization: str = Header(...), req: TaskClaimReq = ...):
     await push_notification(user_id, "Task Completed", f"Earned +${reward:.2f} from {task.get('title')}")
     return {"reward": reward}
 
+@app.post("/api/milestones")
+async def get_milestones(authorization: str = Header(...)):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+    user = await users_col.find_one({"_id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    ref_count = int(user.get("ref_count", 0) or 0)
+    ads_total = int(user.get("ads_watched_total", 0) or 0)
+    claimed = set(user.get("claimed_milestones", []))
+
+    items = []
+    for m in MILESTONE_TASKS:
+        current = ref_count if m["type"] == "ref" else ads_total
+        items.append({
+            **m,
+            "current": current,
+            "completed": current >= m["target"],
+            "claimed": m["id"] in claimed,
+        })
+    return {"milestones": items}
+
+
+@app.post("/api/milestones/claim")
+async def claim_milestone(authorization: str = Header(...), req: MilestoneClaimReq = ...):
+    tg_user = verify_telegram_data(authorization)
+    user_id = int(tg_user["id"])
+    user = await users_col.find_one({"_id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    milestone = next((m for m in MILESTONE_TASKS if m["id"] == req.milestone_id), None)
+    if not milestone:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+
+    claimed = user.get("claimed_milestones", [])
+    if milestone["id"] in claimed:
+        raise HTTPException(status_code=400, detail="Already claimed!")
+
+    current = int(user.get("ref_count", 0) or 0) if milestone["type"] == "ref" else int(user.get("ads_watched_total", 0) or 0)
+    if current < milestone["target"]:
+        raise HTTPException(status_code=400, detail=f"Progress not complete ({current}/{milestone['target']})")
+
+    reward = float(milestone["reward"])
+    await users_col.update_one(
+        {"_id": user_id},
+        {
+            "$inc": {"balance": reward},
+            "$push": {"claimed_milestones": milestone["id"]},
+        },
+    )
+    await push_notification(user_id, "Milestone Bonus", f"Claimed +${reward:.2f} for {milestone['title']}!")
+    return {"reward": reward}
 
 # ================= ADMIN APIs =================
 @app.post("/api/admin/stats")
