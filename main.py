@@ -617,7 +617,7 @@ async def verify_channel(authorization: str = Header(...), req: ChannelVerifyReq
     except Exception:
         raise HTTPException(status_code=400, detail="Could not verify membership. Make sure bot is admin in channel.")
 
-    reward = 0.10
+    reward = 0.005
     await users_col.update_one(
         {"_id": user_id},
         {"$inc": {"balance": reward}, "$push": {"joined_channels": req.channel_username}},
@@ -1050,14 +1050,15 @@ async def admin_broadcast(authorization: str = Header(...), req: BroadcastReq = 
 @app.post("/api/admin/tasks/create")
 async def admin_create_task(authorization: str = Header(...), req: TaskCreateReq = ...):
     verify_admin(authorization)
-    if req.reward <= 0:
-        raise HTTPException(status_code=400, detail="Reward must be greater than 0")
+    reward = round(float(req.reward), 4)
+    if reward < 0.001 or reward > 0.10:
+        raise HTTPException(status_code=400, detail="Reward must be between $0.001 and $0.10")
 
     doc = {
         "title": req.title.strip(),
         "task_type": req.task_type,
         "url": req.url.strip(),
-        "reward": float(req.reward),
+        "reward": reward,
         "channel_username": req.channel_username.strip() if req.channel_username else None,
         "wait_seconds": max(1, min(int(req.wait_seconds), 60)),
         "active": True,
