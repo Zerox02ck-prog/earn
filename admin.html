@@ -29,7 +29,7 @@
           <option value="youtube_subscribe">YouTube Subscribe</option>
           <option value="custom_link">Custom Link</option>
         </select>
-        <input id="task-reward" type="number" step="0.01" value="0.10" placeholder="Reward ($)" class="bg-zinc-800 p-2 rounded-lg text-xs" />
+        <input id="task-reward" type="number" step="0.001" min="0.001" max="0.10" value="0.005" placeholder="Reward ($0.001 - $0.10)" class="bg-zinc-800 p-2 rounded-lg text-xs" />
       </div>
       <input id="task-url" type="text" placeholder="URL (https://t.me/..., https://facebook.com/..., https://youtube.com/...)" class="w-full bg-zinc-800 p-2 rounded-lg text-xs" />
       <input id="task-channel" type="text" placeholder="Telegram username (optional, e.g. @EarnXInstant)" class="w-full bg-zinc-800 p-2 rounded-lg text-xs" />
@@ -192,6 +192,9 @@
       const url = document.getElementById("task-url").value.trim();
       const channel_username = document.getElementById("task-channel").value.trim() || null;
       if (!title || !url || !reward) return tg.showAlert("Fill title, URL, and reward");
+      if (!title || !url || Number.isNaN(reward) || reward < 0.001 || reward > 0.10) {
+          return tg.showAlert("Enter reward between $0.001 and $0.10");
+      }
       try {
         await adminCall("/api/admin/tasks/create", { title, task_type, reward, url, channel_username, wait_seconds: 5 });
         tg.showAlert("Task added!");
@@ -206,6 +209,9 @@
       try {
         const data = await adminCall("/api/tasks");
         const box = document.getElementById("admin-task-list");
+        const r = Number(t.reward || 0);
+        const rText = r < 0.01 ? r.toFixed(3) : r.toFixed(2);
+        // ... (+$${rText})
         if (!box) return;
         if (!data.tasks.length) {
           box.innerHTML = `<p class="text-zinc-400">No active tasks.</p>`;
