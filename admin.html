@@ -36,7 +36,7 @@
       <button onclick="createTask()" class="w-full bg-emerald-600 py-2 rounded-lg text-xs font-bold">Add Task</button>
       <div id="admin-task-list" class="space-y-2 text-xs pt-2"></div>
     </div>
-    
+
     <div class="bg-zinc-900 p-3 rounded-xl border border-zinc-800">
       <p class="text-zinc-400">Pending Withdrawals</p>
       <p id="stat-pending" class="text-xl font-extrabold text-amber-400 mt-1">-</p>
@@ -83,7 +83,7 @@
     <h2 class="font-bold text-sm">Top Referrers</h2>
     <div id="top-refs-list" class="space-y-1.5 text-xs">Loading...</div>
   </div>
-  
+
   <div class="bg-zinc-900 p-4 rounded-xl border border-zinc-800 space-y-2">
     <h2 class="font-bold text-sm">Pending Withdrawals</h2>
     <div id="wd-list" class="space-y-2 text-xs">Loading...</div>
@@ -93,6 +93,11 @@
     const API_URL = "https://earn-mowv.onrender.com";
     const tg = window.Telegram.WebApp;
     tg.expand();
+
+    function formatReward(val) {
+      const r = Number(val || 0);
+      return r < 0.01 ? r.toFixed(3) : r.toFixed(2);
+    }
 
     async function adminCall(path, body = null) {
       const res = await fetch(`${API_URL}${path}`, {
@@ -140,9 +145,9 @@
               `).join("")
             : `<p class="text-zinc-500">No referral data yet.</p>`;
         }
-        
+
         await loadAdminTasks();
-        
+
         const wd = await adminCall("/api/admin/withdrawals");
         const box = document.getElementById("wd-list");
         if (!wd.withdrawals.length) {
@@ -191,9 +196,8 @@
       const reward = parseFloat(document.getElementById("task-reward").value);
       const url = document.getElementById("task-url").value.trim();
       const channel_username = document.getElementById("task-channel").value.trim() || null;
-      if (!title || !url || !reward) return tg.showAlert("Fill title, URL, and reward");
       if (!title || !url || Number.isNaN(reward) || reward < 0.001 || reward > 0.10) {
-          return tg.showAlert("Enter reward between $0.001 and $0.10");
+        return tg.showAlert("Enter reward between $0.001 and $0.10");
       }
       try {
         await adminCall("/api/admin/tasks/create", { title, task_type, reward, url, channel_username, wait_seconds: 5 });
@@ -204,14 +208,11 @@
         loadAdminTasks();
       } catch (e) { tg.showAlert(e.message); }
     }
-    
+
     async function loadAdminTasks() {
       try {
         const data = await adminCall("/api/tasks");
         const box = document.getElementById("admin-task-list");
-        const r = Number(t.reward || 0);
-        const rText = r < 0.01 ? r.toFixed(3) : r.toFixed(2);
-        // ... (+$${rText})
         if (!box) return;
         if (!data.tasks.length) {
           box.innerHTML = `<p class="text-zinc-400">No active tasks.</p>`;
@@ -220,7 +221,7 @@
         box.innerHTML = data.tasks.map(t => `
           <div class="flex items-center justify-between bg-zinc-800 p-2.5 rounded-lg gap-2">
             <div class="min-w-0">
-              <p class="font-bold truncate">${t.title} (+$${t.reward.toFixed(2)})</p>
+              <p class="font-bold truncate">${t.title} (+$${formatReward(t.reward)})</p>
               <p class="text-zinc-400 truncate">${t.task_type} • ${t.url}</p>
             </div>
             <button onclick="deleteTask('${t.id}')" class="bg-red-600 px-2.5 py-1 rounded text-[11px] font-bold shrink-0">Delete</button>
@@ -230,7 +231,7 @@
         console.error("loadAdminTasks error:", e);
       }
     }
-    
+
     async function deleteTask(task_id) {
       try {
         await adminCall("/api/admin/tasks/delete", { task_id });
