@@ -392,6 +392,7 @@
         const PROVIDER_AD_LIMIT = 10;
         const MIN_WITHDRAW = 0.50;
         const MIN_WITHDRAW_REFS = 3;
+        const AD_COOLDOWN_SEC = 75; // 1 minute
         tg.expand();
 
         let userData = {};
@@ -864,6 +865,25 @@
             try { await apiCall("/api/notifications/clear"); } catch (e) {}
         }
 
+        function startAdCooldown(btn) {
+            let remaining = AD_COOLDOWN_SEC;
+            if (!btn) return;
+        
+            btn.disabled = true;
+            btn.textContent = `Next ad in ${remaining}s`;
+        
+            const timer = setInterval(() => {
+              remaining -= 1;
+              if (remaining > 0) {
+                btn.textContent = `Next ad in ${remaining}s`;
+              } else {
+                clearInterval(timer);
+                btn.disabled = false;
+                btn.textContent = "Watch Ad";
+              }
+            }, 1000);
+          }
+        
         loadUser();
     </script>
 </body>
