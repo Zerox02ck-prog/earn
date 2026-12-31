@@ -401,6 +401,8 @@
         let notifications = [];
         let adsgramController = null;
         let toastTimer = null;
+        let adCooldownRemaining = 0;
+        let adCooldownTimer = null;
 
         function setLoadingStatus(text) {
             const sub = document.getElementById("loading-status");
@@ -541,7 +543,42 @@
             return adsgramController;
         }
 
+        let adCooldownRemaining = 0;
+        let adCooldownTimer = null;
+        
+        function setAdButtonsCooldown(sec) {
+            adCooldownRemaining = sec;
+            const btns = document.querySelectorAll('button[onclick^="watchProviderAd("]');
+            clearInterval(adCooldownTimer);
+        
+            const applyState = () => {
+                btns.forEach(btn => {
+                    if (adCooldownRemaining > 0) {
+                        btn.disabled = true;
+                        btn.dataset.origText = btn.dataset.origText || btn.textContent;
+                        btn.textContent = `⏳ ${adCooldownRemaining}s`;
+                    } else {
+                        btn.disabled = false;
+                        if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+                    }
+                });
+            };
+        
+            applyState();
+            if (adCooldownRemaining <= 0) return;
+        
+            adCooldownTimer = setInterval(() => {
+                adCooldownRemaining -= 1;
+                applyState();
+                if (adCooldownRemaining <= 0) clearInterval(adCooldownTimer);
+            }, 1000);
+        }
+        
         async function watchProviderAd(provider) {
+            if (adCooldownRemaining > 0) {
+                return showToast(`Please wait ${adCooldownRemaining}s for the next ad.`);
+            }
+        
             const isAdsgram = provider === "adsgram";
             const currentCount = isAdsgram ? (userData.adsgram_watched_today || 0) : (userData.monetag_watched_today || 0);
             if (currentCount >= PROVIDER_AD_LIMIT) {
@@ -567,6 +604,7 @@
                 updateUI();
                 addNotification("Ad Reward", `Earned +$${Number(res.reward).toFixed(3)} from ${isAdsgram ? "AdsGram" : "Monetag"}.`);
                 showToast(`+$${Number(res.reward).toFixed(3)} added!`);
+                setAdButtonsCooldown(AD_COOLDOWN_SEC);
             } catch (err) {
                 showToast((err && err.message) ? err.message : "Ad not completed or unavailable.");
             }
@@ -864,25 +902,6 @@
             renderNotifications();
             try { await apiCall("/api/notifications/clear"); } catch (e) {}
         }
-
-        function startAdCooldown(btn) {
-            let remaining = AD_COOLDOWN_SEC;
-            if (!btn) return;
-        
-            btn.disabled = true;
-            btn.textContent = `Next ad in ${remaining}s`;
-        
-            const timer = setInterval(() => {
-              remaining -= 1;
-              if (remaining > 0) {
-                btn.textContent = `Next ad in ${remaining}s`;
-              } else {
-                clearInterval(timer);
-                btn.disabled = false;
-                btn.textContent = "Watch Ad";
-              }
-            }, 1000);
-          }
         
         loadUser();
     </script>
